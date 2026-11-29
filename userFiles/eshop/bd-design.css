@@ -1,0 +1,88 @@
+/* Bezpečné dveře – sjednocení vzhledu e-shopu s webem bezpecne-dvere.cz
+   Barvy a písmo podle style.css webu. Načítá se přes Shop5 > CSS a JS manažer.
+   Vypnutí = v manažeru odškrtnout „Aktivní“. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root{
+  --bd-orange:#c2410c; --bd-orange-h:#b33f0c;
+  --bd-navy:#123d27; --bd-mid:#1f6b43; --bd-green:#15803d; --bd-light:#e8f5ee;
+  --bd-bg:#f6faf7; --bd-alt:#ecf4ef; --bd-line:#dce9e1; --bd-text:#0f2a1c; --bd-muted:#4f6a5b;
+}
+
+body{background:var(--bd-bg)!important;color:var(--bd-text);font-family:'Inter',Arial,Helvetica,sans-serif!important}
+body, input, select, textarea, button{font-family:'Inter',Arial,Helvetica,sans-serif}
+div#all{background:#fff;box-shadow:0 4px 20px rgba(18,61,39,.09)}
+a{color:var(--bd-mid)}
+a:hover{color:var(--bd-navy)}
+h1{color:var(--bd-navy)!important;border-bottom:2px solid var(--bd-line)!important;font-weight:800;letter-spacing:-.01em}
+h2,h3,h4{color:var(--bd-navy)}
+li{color:var(--bd-text)}
+
+/* Hlavička */
+div#hlavicka{background-color:#fff!important;border-bottom:1px solid var(--bd-line)}
+div.hlavicka_modul_fulltextove_vyhledavani{border:1px solid var(--bd-line)!important;border-radius:8px;overflow:hidden}
+div.hlavicka_modul_fulltextove_vyhledavani .submit{background-color:var(--bd-mid)!important}
+div.hlavicka_modul_fulltextove_vyhledavani .submit:hover{background-color:var(--bd-navy)!important}
+div.hlavicka_modul_obsah_kosiku3 a{color:var(--bd-orange)!important;font-weight:700}
+div.hlavicka_modul_obsah_kosiku3 a:after{background-color:var(--bd-mid)!important;border-radius:6px}
+div.hlavicka_modul_obsah_kosiku3:hover a:after{background-color:var(--bd-navy)!important}
+span.pocet_polozek_v_kosiku, div.hlavicka_modul_uzivatel a{color:var(--bd-navy)!important}
+.kosik_cena_s_dph{color:var(--bd-orange)!important}
+
+/* Hlavní menu */
+div#hlavni_menu{background:var(--bd-navy)!important}
+div.hlavni_menu a, div.hlavni_menu_dalsi_informace a{color:#fff!important;font-weight:600}
+div.hlavni_menu a:hover, div.hlavni_menu_dalsi_informace a:hover{background:var(--bd-mid)!important;color:#fff!important}
+div.hlavni_menu div.podmenu a{background:var(--bd-navy)!important;color:#fff!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+div.hlavni_menu div.podmenu a:hover{background:var(--bd-mid)!important;color:#fff!important}
+
+/* Levý sloupec – rámečky a strom kategorií */
+div.ramec_top{background:var(--bd-navy)!important;color:#fff!important;border-bottom:3px solid var(--bd-orange)!important;font-weight:700;letter-spacing:.02em}
+div.ramec_body{background:var(--bd-alt)!important;color:var(--bd-text)!important}
+div.ramec_body a{color:var(--bd-navy)!important}
+div.ramec_bottom, div.ramec_kategorie div.ramec_bottom{background:var(--bd-alt)!important}
+div.strom1{background:var(--bd-light)!important}
+div.strom1 a{color:var(--bd-navy)!important;font-weight:600}
+div.strom1:hover{background:var(--bd-mid)!important}
+div.strom1, div.strom2, div.strom3, div.strom4, div.strom5{border-bottom:1px solid #fff!important}
+div.strom2 a, div.strom3 a, div.strom4 a, div.strom5 a{color:var(--bd-muted)!important}
+div.ramec_body div.strom1:hover a, div.strom2:hover, div.strom2:hover a, div.strom3:hover, div.strom3:hover a, div.strom4:hover, div.strom4:hover a{background:var(--bd-mid)!important;color:#fff!important}
+
+/* Tlačítka */
+*.button, *.submit, input.button, input.submit{background:var(--bd-mid)!important;color:#fff!important;border:0;border-radius:8px;font-weight:600;cursor:pointer}
+*.button:hover, *.submit:hover{background:var(--bd-navy)!important;color:#fff!important}
+div#detail_zbozi .submit, div.polozka span.polozka_koupit .submit, #tlacitka1 input#pokracovat, #tlacitka2 input#pokracovat,
+.objednavka_tlacitka input#submit_pokracovat, .objednavka_tlacitka_bottom input#submit_pokracovat, .objednavka_tlacitka_top input#submit_pokracovat{background:var(--bd-orange)!important;color:#fff!important}
+div#detail_zbozi .submit:hover, div.polozka span.polozka_koupit .submit:hover, #tlacitka1 input#pokracovat:hover, #tlacitka2 input#pokracovat:hover,
+.objednavka_tlacitka input#submit_pokracovat:hover, .objednavka_tlacitka_bottom input#submit_pokracovat:hover, .objednavka_tlacitka_top input#submit_pokracovat:hover{background:var(--bd-orange-h)!important}
+textarea, input.input_text, select{border:1px solid var(--bd-line)!important;border-radius:6px;color:var(--bd-text)!important}
+
+/* Výpis zboží */
+div.polozka{border:1px solid var(--bd-line)!important;border-radius:12px;background:#fff!important;transition:box-shadow .2s}
+@media (hover:hover){div.polozka:hover{box-shadow:0 4px 20px rgba(18,61,39,.12)}}
+div.polozka_odkaz a{background:var(--bd-light)!important;color:var(--bd-navy)!important;border-radius:6px}
+div.polozka_odkaz a:hover{background:var(--bd-mid)!important;color:#fff!important}
+.cena_s_dph, table.zbozi_tabulka tr.cena_s_dph td, table.zbozi_tabulka tr.cena_s_dph td.right{color:var(--bd-orange)!important;font-weight:800}
+.cena_sleva, .kosik_sleva, .sleva{color:var(--bd-orange)!important}
+div.kategorie{background:var(--bd-alt)!important;border-radius:10px}
+div.kategorie:hover{background:var(--bd-light)!important}
+div.kategorie_uvod{border:1px solid var(--bd-line)!important;border-radius:10px;overflow:hidden}
+div.kategorie_uvod_nazev{background:var(--bd-alt)!important;color:var(--bd-navy)!important;font-weight:600}
+div.kategorie_uvod:hover a{color:var(--bd-mid)!important}
+.ui-slider-handle{background:var(--bd-mid)!important}
+
+/* Záložky detailu */
+.ui-state-default, .ui-widget-content .ui-state-default, .ui-widget-header .ui-state-default{background:var(--bd-navy)!important;color:#fff!important}
+.ui-state-active, .ui-widget-content .ui-state-active, .ui-widget-header .ui-state-active{background:var(--bd-mid)!important;color:#fff!important}
+.ui-state-active a, .ui-tabs .ui-tabs-nav li.ui-tabs-active a{color:#fff!important}
+.ui-tabs .ui-tabs-panel{border:1px solid var(--bd-line)!important}
+div.zbozi_varianta{border:1px solid var(--bd-line)!important}
+div.doprava_zdarma_detail{background:var(--bd-mid)!important}
+
+/* Patička */
+div#bottom{background:var(--bd-navy)!important}
+div#in_bottom, div#in_bottom a{color:#e8f5ee!important}
+div#in_bottom a:hover{color:#fff!important}
+div#paticka_moduly .submit{background:var(--bd-orange)!important}
+
+@media screen and (max-width:999px){div#hlavicka{border-bottom:4px solid var(--bd-mid)!important}}
