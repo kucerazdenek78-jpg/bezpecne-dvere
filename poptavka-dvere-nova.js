@@ -45,6 +45,8 @@
       widths: [['80'], ['90'], ['Nevím']],
       widthHint: 'Standardní šířka je 80 cm. Šířku 90 cm s vámi ověříme.',
       warranty: [['Základní záruka 2 roky', 0]],
+      smart: [['Bez chytrého zámku', 0], ['tedee PRO – grafitová', 9799], ['tedee PRO – bílá', 9799]],
+      smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby.',
       included: 'Nová zárubeň a práh v dekoru dveří, kování, 5 klíčů s kartou, kukátko, montáž na klíč, odvoz starých dveří a hrubý úklid.'
     },
     extreme54: {
@@ -281,6 +283,12 @@
       return radio('vlozky', h.n, svgLocks(h.d < 2) + '<span>' + esc(h.n) + '</span>' + plus(h.p), 'pq-tile', ' data-p="' + h.p + '"');
     }).join('');
 
+    $('#pqSmartBlock').hidden = !m.smart;
+    $('#pqSmartHint').textContent = m.smartHint || '';
+    $('#pqSmart').innerHTML = (m.smart || []).map(function (w, i) {
+      return radio('tedee', w[0], esc(w[0]) + (w[1] ? ' <em>+ ' + kc(w[1]) + '</em>' : ' <em>0 Kč</em>'), 'pq-chip', ' data-p="' + w[1] + '"' + (i === 0 ? ' checked' : ''));
+    }).join('');
+
     var opens = OPENING.slice(); if (OBJ && m.order && m.order.openOut) opens = opens.concat(OPENING_OUT);
     $('#pqOpening').innerHTML = opens.map(function (o, i) {
       return radio('otevirani', o, svgOpening(i % 2 === 0) + '<span>' + esc(o) + '</span>', 'pq-tile');
@@ -347,7 +355,7 @@
     if (hasM) {
       var mr = form.querySelector('input[name="model"][value="' + d.model_kod + '"]'); mr.checked = true; state.model = d.model_kod; buildOptions(d.model_kod);
     }
-    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'fakturace', 'zed', 'vytah'].forEach(function (n) { setRadio(n, d[n]); });
+    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'fakturace', 'zed', 'vytah'].forEach(function (n) { setRadio(n, d[n]); });
     ['jmeno', 'prijmeni', 'telefon', 'email', 'ulice', 'mesto', 'psc', 'fak_jmeno', 'fak_adresa', 'ic', 'dic', 'poznamka'].forEach(function (n) { if (form.elements[n] && d[n] != null) form.elements[n].value = d[n]; });
     if (d.platce_dph && form.platce_dph) form.platce_dph.checked = true;
     if (d.dph_rezim) setRadio('dph_rezim', d.dph_rezim);
@@ -376,7 +384,7 @@
   /* Kontrola objednávky proti nabídce: ukáže převzaté volby (✓/⚠) a varuje, když měla nabídka víc dveří (přenese se jen první). Při červeném nálezu je potřeba zaškrtnout potvrzení. */
   function buildKontrola(d, nPh) {
     var info = $('#poLoaded'); if (!info) return;
-    var SPEC = [['odstin', 'Barva'], ['zarubne', 'Zárubeň'], ['kovani', 'Kování'], ['kukatko', 'Kukátko'], ['vlozky', 'Vložky'], ['otevirani', 'Otevírání'], ['sire', 'Šířka'], ['zaruka', 'Záruka']];
+    var SPEC = [['odstin', 'Barva'], ['zarubne', 'Zárubeň'], ['kovani', 'Kování'], ['kukatko', 'Kukátko'], ['vlozky', 'Vložky'], ['otevirani', 'Otevírání'], ['sire', 'Šířka'], ['zaruka', 'Záruka'], ['tedee', 'Chytrý zámek (montáž zdarma)']];
     var radky = [], chybi = [];
     SPEC.forEach(function (s) {
       var rv = d[s[0]]; if (rv == null || rv === '') return;
@@ -408,13 +416,14 @@
   /* ── cena a souhrn ── */
   function val(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
   function price(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? +(el.getAttribute('data-p') || 0) : 0; }
-  var PRICED = [['odstin', 'Barva'], ['zarubne', 'Zárubeň'], ['kovani', 'Kování'], ['kukatko', 'Kukátko'], ['vlozky', 'Vložky'], ['sire', 'Šířka'], ['zaruka', 'Záruka']];
+  var PRICED = [['odstin', 'Barva'], ['zarubne', 'Zárubeň'], ['kovani', 'Kování'], ['kukatko', 'Kukátko'], ['vlozky', 'Vložky'], ['sire', 'Šířka'], ['zaruka', 'Záruka'], ['tedee', 'Chytrý zámek (montáž zdarma)']];
 
   function calc() {
     var m = MODELS[state.model]; if (!m) return null;
     var total = m.price, lines = [];
     PRICED.forEach(function (p) {
       var v = val(p[0]); if (!v) return;
+      if (p[0] === 'tedee' && !price('tedee')) return;   // bez chytrého zámku = žádný řádek
       var x = price(p[0]); total += x;
       lines.push([p[1], p[0] === 'sire' && v !== 'Nevím' ? v + ' cm' : v, x]);
     });
@@ -532,7 +541,7 @@
     popis = popis.filter(function (x) { return !/^Záruka: Ne/.test(x); });
     if (d.otevirani) popis.push('Otevírání: ' + d.otevirani);
     if (d.tl_zarubne) popis.push('Tloušťka zárubně: ' + d.tl_zarubne);
-    var cfg = {}; ['model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tl_zarubne'].forEach(function (k) { if (d[k]) cfg[k] = d[k]; });
+    var cfg = {}; ['model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'tl_zarubne'].forEach(function (k) { if (d[k]) cfg[k] = d[k]; });
     var mm = MODELS[state.model], shi = '';
     mm.shades.forEach(function (s0) { if (s0[0] === d.odstin) shi = s0[1]; });
     var spec = r.lines.map(function (l) { return [l[0], l[1], l[2] || 0, l[3] || '']; });
@@ -555,7 +564,7 @@
       verze: 1, cislo: state.ref, odeslano: new Date().toISOString(), zdroj: 'web-poptavka-dvere',
       model: m.name, model_kod: state.model,
       odstin: val('odstin'), zarubne: val('zarubne'), kovani: val('kovani'), kukatko: val('kukatko'), vlozky: val('vlozky'),
-      otevirani: val('otevirani'), sire: val('sire'), zaruka: val('zaruka'),
+      otevirani: val('otevirani'), sire: val('sire'), zaruka: val('zaruka'), tedee: val('tedee'),
       cena_zaklad: m.price, cena_celkem: r.total, polozky: r.lines.map(function (l) { return { co: l[0], volba: l[1], priplatek: l[2], info: l[3] || '' }; }),
       jmeno: fv('jmeno'), prijmeni: fv('prijmeni'), telefon: fv('telefon'), email: fv('email'),
       ulice: fv('ulice'), mesto: fv('mesto'), psc: fv('psc'),
@@ -675,7 +684,7 @@
     return f;
   }
   /* data poptávky v odkazu (za #, na server se neposílají) → objednavka-nova.html si je načte */
-  var LINK_KEYS = ['cislo', 'model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'jmeno', 'prijmeni', 'telefon', 'email',
+  var LINK_KEYS = ['cislo', 'model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'jmeno', 'prijmeni', 'telefon', 'email',
     'ulice', 'mesto', 'psc', 'patro', 'vytah', 'doprava_km', 'doprava_cena', 'souradnice', 'fakturace', 'fak_jmeno', 'fak_adresa', 'ic', 'platce_dph', 'zed', 'vyska_cm', 'poznamka'];
   function b64u(str) { var b = new TextEncoder().encode(str), s2 = ''; for (var i = 0; i < b.length; i++) s2 += String.fromCharCode(b[i]); return btoa(s2).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var bin = atob(t), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
