@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>relay</title><p id="s">…</p>
+<script>
+var f=(location.hash.slice(1)||'tmp-jobs')+'.json';
+fetch(f+'?t='+Date.now()).then(function(r){return r.text()}).then(function(t){
+  if(window.opener){window.opener.postMessage({zarjobs:t},'https://obchod.bezpecne-dvere.cz');document.getElementById('s').textContent='odesláno '+t.length;setTimeout(function(){window.close()},1500);}
+  else document.getElementById('s').textContent='bez opener';
+});
+</script>
