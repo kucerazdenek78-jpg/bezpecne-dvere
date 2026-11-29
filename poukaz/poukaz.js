@@ -64,8 +64,8 @@
       .then(function (arr) {
         bufs = arr;
         if (w.FontFace && document.fonts) arr.forEach(function (b, i) { var f = new FontFace(FONTS[i][0], b, { weight: FONTS[i][1] === 'bold' ? '700' : '400' }); document.fonts.add(f); });
-        return Promise.all([nactiObr(BASE + 'dvere-premium60.jpg'), nactiObr(BASE + 'logo.png')]);
-      }).then(function (img) { IMG.dvere = img[0]; IMG.logo = img[1]; if (!IMG.dvere || !IMG.logo) throw new Error('obrazky'); });
+        return Promise.all([nactiObr(BASE + 'dvere-premium60.jpg'), nactiObr(BASE + 'logo.png'), nactiObr(BASE + 'falco-kupon.jpg')]);
+      }).then(function (img) { IMG.dvere = img[0]; IMG.logo = img[1]; IMG.falco = img[2]; if (!IMG.dvere || !IMG.logo) throw new Error('obrazky'); });
     ready.catch(function () { ready = null; });
     return ready;
   }
@@ -250,8 +250,56 @@
   }
   var ROD = { Inter: 'PKInter', Playfair: 'PKPlay', Caveat: 'PKCaveat' };
 
+  /* ── slevový kupon (pobídka): Falco místo scény se dveřmi; stejná karta jako u poukazu ── */
+  function kuponPozadi(g, d, S) {
+    g.save(); g.scale(S, S);
+    // pozadí strany – firemní zelená
+    var bg = g.createLinearGradient(0, 0, W * 0.3, H); bg.addColorStop(0, '#0b1d14'); bg.addColorStop(0.55, '#123d27'); bg.addColorStop(1, '#1d5a3a');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // rámeček s obrázkem Falca (3:2)
+    var fx = 18, fw = W - 36, fh = fw * 2 / 3, fy = 14;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 4; g.shadowOffsetY = 1.5; g.fillStyle = '#ffffff'; rr(g, fx - 2, fy - 2, fw + 4, fh + 4, 5); g.fill(); g.restore();
+    g.save(); rr(g, fx, fy, fw, fh, 4); g.clip();
+    if (IMG.falco) { var im = IMG.falco, sc = Math.max(fw / im.naturalWidth, fh / im.naturalHeight), iw = im.naturalWidth * sc, ih = im.naturalHeight * sc; g.drawImage(im, fx + (fw - iw) / 2, fy + (fh - ih) / 2, iw, ih); }
+    else { g.fillStyle = '#123d27'; g.fillRect(fx, fy, fw, fh); }
+    g.restore();
+    g.strokeStyle = '#e8650a'; g.lineWidth = 0.9; rr(g, fx, fy, fw, fh, 4); g.stroke();
+    g.restore();
+    // bílá karta (stejná jako u poukazu)
+    g.save(); g.scale(S, S);
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4; g.shadowOffsetY = 1;
+    g.fillStyle = '#ffffff'; rr(g, CARD.x, CARD.y, CARD.w, CARD.h, 5); g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = '#e8650a'; g.lineWidth = 0.6; rr(g, CARD.x + 3, CARD.y + 3, CARD.w - 6, CARD.h - 6, 3.5); g.stroke();
+    logo(g, CARD.x + 11, CARD.y + 8, 34);
+    var L = CARD.x + 12, R = CARD.x + CARD.w - 12, Y = CARD.y;
+    g.fillStyle = '#e8650a'; g.globalAlpha = 0.9; for (var k = 0; k < 3; k++) hvezda4(g, R - 4 - k * 7, Y + 16 - (k % 2) * 4, 2 - k * 0.3); g.globalAlpha = 1;
+    g.fillStyle = '#e1e8e3'; g.fillRect(L, Y + 84, R - L, 0.35);
+    g.fillStyle = '#f5f7f5'; rr(g, L - 3, Y + 133, R - L + 6, 13.8, 2.5); g.fill();
+    g.restore();
+  }
+  function kuponTexty(d, measure) {
+    var L = CARD.x + 12, R = CARD.x + CARD.w - 12, Y = CARD.y, o = [];
+    var T = function (t, x, y, rod, tl, pt, col, al, cs) { o.push({ t: t, x: x, y: y, r: rod, tl: tl, pt: pt, c: col, a: al || 'left', cs: cs || 0 }); };
+    T('SLEVOVÝ KUPON', L, Y + 36, 'Inter', 'bold', 11, '#e8650a', 'left', 0.6);
+    T('na nové dveře do bytu', L, Y + 48, 'Playfair', 'bold', 23, '#14261c');
+    T(kc(d.hodnota), L, Y + 70, 'Inter', 'bold', 46, '#e8650a');
+    T('Falco Vám drží slevu – přijďte si pro nové dveře do bytu.', L, Y + 79, 'Inter', 'normal', 10.5, '#4b5d52');
+    var pro = String(d.kupujici_jmeno || d.obdarovany || '').trim();
+    T('Pro:', L, Y + 93, 'Inter', 'normal', 10, '#6b7c71');
+    if (pro) T(pro, L + 9, Y + 93.3, 'Playfair', 'bold', 16, '#14261c');
+    T('Platí jen na Vaše jméno a na dveře do bytu (jakýkoliv model), je nepřenosný.', L, Y + 104, 'Inter', 'normal', 9, '#4b5d52');
+    var sl3 = (R - L) / 3;
+    [['Číslo kuponu', d.cislo || '—'], ['Ověřovací kód', d.kod || '—'], ['Platí do', d.platnost_do ? datum(d.platnost_do) : '—']].forEach(function (x, i) {
+      T(x[0], L + i * sl3, Y + 138.5, 'Inter', 'normal', 8, '#6b7c71'); T(x[1], L + i * sl3, Y + 144.5, 'Inter', 'bold', 12.5, '#14261c');
+    });
+    T('Uplatníte ve vzorkovně KK SYSTEM, Obchodní 36, Most (Po–Čt 9:00–16:30). Odečteme z ceny dveří včetně montáže.', L, Y + 150.6, 'Inter', 'normal', 7.3, '#4b5d52');
+    T('Sleva neplatí na zálohu a nelze ji vyměnit za hotovost. Tel. +420 725 559 235.', L, Y + 154.2, 'Inter', 'normal', 7.3, '#4b5d52');
+    return o;
+  }
+
   /* pozadí celé strany (scéna + karta + linky) do canvasu */
   function pozadi(g, d, S) {
+    if (d.stav === 'kupon') { kuponPozadi(g, d, S); return; }
     var M = motiv(d.motiv);
     g.save(); g.scale(S, S);
     g.restore();
@@ -284,7 +332,7 @@
     var g = canvas.getContext('2d');
     pozadi(g, d, S);
     var meas = function (rod, tl, pt, t) { fnt(g, ROD[rod], tl, pt, S); return g.measureText(t).width / S; };
-    texty(d, meas).forEach(function (o) {
+    (d.stav === 'kupon' ? kuponTexty : texty)(d, meas).forEach(function (o) {
       fnt(g, ROD[o.r], o.tl, o.pt, S); g.fillStyle = o.c; g.textBaseline = 'alphabetic';
       if (o.cs) { g.textAlign = 'left'; var x = o.x * S; for (var i = 0; i < o.t.length; i++) { g.fillText(o.t[i], x, o.y * S); x += g.measureText(o.t[i]).width + o.cs * S; } }
       else { g.textAlign = o.a; g.fillText(o.t, o.x * S, o.y * S); }
@@ -305,10 +353,10 @@
       var c = document.createElement('canvas'); c.width = Math.round(W * S); c.height = Math.round(H * S);
       pozadi(c.getContext('2d'), d, S);
       var doc = jsPdfDoc('portrait');
-      doc.setProperties({ title: 'Dárkový poukaz ' + (d.cislo || ''), author: 'Bezpečné dveře · KK SYSTEM', subject: 'Dárkový poukaz na dveře' });
+      doc.setProperties({ title: (d.stav === 'kupon' ? 'Slevový kupon ' : 'Dárkový poukaz ') + (d.cislo || ''), author: 'Bezpečné dveře · KK SYSTEM', subject: d.stav === 'kupon' ? 'Slevový kupon na dveře do bytu' : 'Dárkový poukaz na dveře' });
       doc.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, W, H);
       var meas = function (rod, tl, pt, t) { doc.setFont(rod, tl); doc.setFontSize(pt); return doc.getTextWidth(t); };
-      texty(d, meas).forEach(function (o) {
+      (d.stav === 'kupon' ? kuponTexty : texty)(d, meas).forEach(function (o) {
         doc.setFont(o.r, o.tl); doc.setFontSize(o.pt); doc.setTextColor.apply(doc, hex(o.c));
         doc.text(o.t, o.x, o.y, o.cs ? { charSpace: o.cs } : { align: o.a });
       });
