@@ -35,5 +35,13 @@
     var rez = /rezerv/i.test(label || ''), sl = rez ? 'Rezervační platba' : 'Záloha';
     return sl + ' musí být připsána na účet zhotovitele do 5 pracovních dnů od odeslání objednávky. Připsání ' + (rez ? 'platby' : 'zálohy') + ' je podmínkou akceptace objednávky zhotovitelem; nebude-li v této lhůtě připsána, objednávka se stornuje.';
   }
-  w.BDPlatba = { podminka: podminka, mojeUrl: mojeUrl, predaniUrl: predaniUrl, iban: iban, vs: vs, spd: spd, canvas: canvas, png: png, link: link, info: info, ucet: ACC + '/' + BANK };
+  /* záloha / rezervace hotově na prodejně (30. 11. 2026): bez účtu a QR; přijetí peněz potvrzuje prodejce až v kartotéce */
+  function hotove(d) { return !!d && d.zaloha_platba === 'hotove'; }
+  var PRODEJNA = 'na prodejně Bezpečné dveře, Obchodní 36, Most';
+  function hotoveText(d) { return 'hotově ' + PRODEJNA + ' (při platbě dostanete potvrzení)'; }
+  function podminkaHotove(label) {
+    var rez = /rezerv/i.test(label || ''), sl = rez ? 'Rezervační platba' : 'Záloha';
+    return sl + ' se platí hotově ' + PRODEJNA + ' do 5 pracovních dnů od odeslání objednávky. Zaplacení ' + (rez ? 'platby' : 'zálohy') + ' je podmínkou akceptace objednávky zhotovitelem; nebude-li v této lhůtě zaplacena, objednávka se stornuje.';
+  }
+  w.BDPlatba = { hotove: hotove, hotoveText: hotoveText, podminkaHotove: podminkaHotove, podminka: podminka, mojeUrl: mojeUrl, predaniUrl: predaniUrl, iban: iban, vs: vs, spd: spd, canvas: canvas, png: png, link: link, info: info, ucet: ACC + '/' + BANK };
 })(window);

@@ -456,7 +456,12 @@
               <label class="pq-f">Slíbený termín montáže (datum)<input name="termin_datum" type="date"></label>
               <label class="pq-f">Termín montáže – odhad<input name="termin" placeholder="např. 45. týden, do 14 dnů"></label>
             </div>
-            <p class="pq-help" style="margin:0">Doplatek se dopočítá sám (cena celkem − záloha) a platí se hotově po montáži.</p>
+            <p class="pq-help" style="margin:.8rem 0 .4rem">Jak zákazník zaplatí zálohu / rezervaci?</p>
+            <div class="pq-chips">
+              <label class="pq-opt pq-chip"><input type="radio" name="zaloha_platba" value="prevod" checked>🏦 Převodem / QR kódem</label>
+              <label class="pq-opt pq-chip"><input type="radio" name="zaloha_platba" value="hotove">💵 Hotově na prodejně</label>
+            </div>
+            <p class="pq-help" style="margin:.4rem 0 0">Volba jen říká, jak bude zákazník platit – zálohu to <b>nezapíše jako přijatou</b>. Přijetí hotovosti zaevidujte v kartotéce, až peníze opravdu převezmete. Doplatek se dopočítá sám (cena celkem − záloha) a platí se hotově po montáži.</p>
           </fieldset>
 
           <fieldset class="pq-block">
@@ -615,8 +620,8 @@
 </script>
 <script src="formulare-klient.js?v=20261030a"></script>
 <script src="platba/qrcode.js"></script>
-<script src="platba/platba.js?v=4"></script>
-<script src="poptavka-pdf/poptavka-pdf-nova.js?v=20261119a"></script>
+<script src="platba/platba.js?v=20261130a"></script>
+<script src="poptavka-pdf/poptavka-pdf-nova.js?v=20261130a"></script>
 <script src="firma-ares.js?v=20261028a"></script>
 <script src="podpis/podpis.js?v=20261030a"></script>
 <script src="poptavka-dvere-nova.js?v=20261130a"></script>

@@ -365,7 +365,7 @@
     state.missing = [];
     if (!MODELS[d.model_kod]) return false;
     var mr = form.querySelector('input[name="model"][value="' + d.model_kod + '"]'); mr.checked = true; state.model = d.model_kod; buildOptions(d.model_kod);
-    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'fakturace', 'zed', 'vytah'].forEach(function (n) { setRadio(n, d[n]); });
+    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'zaloha_platba', 'fakturace', 'zed', 'vytah'].forEach(function (n) { setRadio(n, d[n]); });
     ['jmeno', 'prijmeni', 'telefon', 'email', 'ulice', 'mesto', 'psc', 'fak_jmeno', 'fak_adresa', 'ic', 'poznamka'].forEach(function (n) { if (form.elements[n] && d[n] != null) form.elements[n].value = d[n]; });
     if (d.platce_dph && form.platce_dph) form.platce_dph.checked = true;
     if (d.patro != null) { form.patro.value = String(d.patro); $('#pqLift').hidden = !(+d.patro > 0); }
@@ -512,7 +512,7 @@
       verze: 1, cislo: state.ref, odeslano: new Date().toISOString(), zdroj: 'web-poptavka-dvere',
       model: m.name, model_kod: state.model,
       odstin: val('odstin'), zarubne: val('zarubne'), kovani: val('kovani'), kukatko: val('kukatko'), vlozky: val('vlozky'),
-      otevirani: val('otevirani'), sire: val('sire'), zaruka: val('zaruka'), tedee: val('tedee'),
+      otevirani: val('otevirani'), sire: val('sire'), zaruka: val('zaruka'), tedee: val('tedee'), zaloha_platba: val('zaloha_platba'),
       cena_zaklad: m.price, cena_celkem: r.total, polozky: r.lines.map(function (l) { return { co: l[0], volba: l[1], priplatek: l[2], info: l[3] || '' }; }),
       jmeno: fv('jmeno'), prijmeni: fv('prijmeni'), telefon: fv('telefon'), email: fv('email'),
       ulice: fv('ulice'), mesto: fv('mesto'), psc: fv('psc'),
@@ -541,7 +541,7 @@
   function reviewRows(d) {
     var rows = [
       ['Dveře', d.model, 1], ['Barva', d.odstin, 1], ['Zárubeň', d.zarubne, 1], ['Kování', d.kovani, 1], ['Kukátko', d.kukatko, 1], ['Vložky', d.vlozky, 1],
-      ['Otevírání', d.otevirani, 1], ['Šířka', d.sire && d.sire !== 'Nevím' ? d.sire + ' cm' : d.sire, 1], ['Záruka', d.zaruka, 1],
+      ['Otevírání', d.otevirani, 1], ['Šířka', d.sire && d.sire !== 'Nevím' ? d.sire + ' cm' : d.sire, 1], ['Záruka', d.zaruka, 1], ['Platba zálohy', d.zaloha_platba === 'hotove' ? 'hotově na prodejně' : (d.zaloha_platba === 'prevod' ? 'převodem / QR kódem' : ''), 1],
       ['Orientační cena', kc(d.cena_celkem) + ' vč. DPH a montáže', 1],
       ['Jméno', d.jmeno + ' ' + d.prijmeni, 2], ['Telefon', d.telefon, 2], ['E-mail', d.email, 2],
       ['Adresa montáže', [d.ulice, d.psc, d.mesto].filter(Boolean).join(', '), 2],
@@ -551,8 +551,8 @@
     ];
     if (d.fakturace !== BILLING[0]) { rows.push(['Objednatel', d.fak_jmeno, 2], ['Fakturační adresa', d.fak_adresa, 2]); if (d.ic) rows.push(['IČ', d.ic + (d.platce_dph ? ', plátce DPH' : ''), 2]); }
     if (OBJ) {
-      rows[9] = ['Cena celkem', kc(d.cena_celkem) + ' vč. 12 % DPH a montáže', 1];
-      rows.splice(10, 0, ['Záloha / doplatek', kc(d.zaloha) + ' / ' + kc(d.doplatek) + ' po montáži hotově', 1]);
+      rows[10] = ['Cena celkem', kc(d.cena_celkem) + ' vč. 12 % DPH a montáže', 1];
+      rows.splice(11, 0, ['Záloha / doplatek', kc(d.zaloha) + ' / ' + kc(d.doplatek) + ' po montáži hotově', 1]);
       rows.push(['Číslo OP', d.op, 2], ['Zvonek', d.zvonek, 2]);
       rows.push(['Číslo objednávky', d.obj_cislo, 3], ['Datum', d.obj_datum ? new Date(d.obj_datum).toLocaleDateString('cs-CZ') : '', 3], ['Prodavač', d.prodavac, 3],
         ['Tloušťka zárubně', d.tl_zarubne, 3], ['Zeď', [d.zed, d.tl_zdi ? d.tl_zdi + ' cm' : ''].filter(Boolean).join(', '), 3],
@@ -633,7 +633,7 @@
     return f;
   }
   /* data poptávky v odkazu (za #, na server se neposílají) → objednavka-dvere.html si je načte */
-  var LINK_KEYS = ['cislo', 'model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'jmeno', 'prijmeni', 'telefon', 'email',
+  var LINK_KEYS = ['cislo', 'model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'zaloha_platba', 'jmeno', 'prijmeni', 'telefon', 'email',
     'ulice', 'mesto', 'psc', 'patro', 'vytah', 'doprava_km', 'doprava_cena', 'souradnice', 'fakturace', 'fak_jmeno', 'fak_adresa', 'ic', 'platce_dph', 'zed', 'vyska_cm', 'poznamka'];
   function b64u(str) { var b = new TextEncoder().encode(str), s2 = ''; for (var i = 0; i < b.length; i++) s2 += String.fromCharCode(b[i]); return btoa(s2).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var bin = atob(t), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }

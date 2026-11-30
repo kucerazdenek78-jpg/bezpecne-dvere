@@ -358,7 +358,7 @@
     if (hasM) {
       var mr = form.querySelector('input[name="model"][value="' + d.model_kod + '"]'); mr.checked = true; state.model = d.model_kod; buildOptions(d.model_kod);
     }
-    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'fakturace', 'zed', 'vytah'].forEach(function (n) { setRadio(n, d[n]); });
+    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'zaloha_platba', 'fakturace', 'zed', 'vytah'].forEach(function (n) { setRadio(n, d[n]); });
     ['jmeno', 'prijmeni', 'telefon', 'email', 'ulice', 'mesto', 'psc', 'fak_jmeno', 'fak_adresa', 'ic', 'dic', 'poznamka'].forEach(function (n) { if (form.elements[n] && d[n] != null) form.elements[n].value = d[n]; });
     if (d.platce_dph && form.platce_dph) form.platce_dph.checked = true;
     if (d.dph_rezim) setRadio('dph_rezim', d.dph_rezim);
@@ -567,7 +567,7 @@
       verze: 1, cislo: state.ref, odeslano: new Date().toISOString(), zdroj: 'web-poptavka-dvere',
       model: m.name, model_kod: state.model,
       odstin: val('odstin'), zarubne: val('zarubne'), kovani: val('kovani'), kukatko: val('kukatko'), vlozky: val('vlozky'),
-      otevirani: val('otevirani'), sire: val('sire'), zaruka: val('zaruka'), tedee: val('tedee'),
+      otevirani: val('otevirani'), sire: val('sire'), zaruka: val('zaruka'), tedee: val('tedee'), zaloha_platba: val('zaloha_platba'),
       cena_zaklad: m.price, cena_celkem: r.total, polozky: r.lines.map(function (l) { return { co: l[0], volba: l[1], priplatek: l[2], info: l[3] || '' }; }),
       jmeno: fv('jmeno'), prijmeni: fv('prijmeni'), telefon: fv('telefon'), email: fv('email'),
       ulice: fv('ulice'), mesto: fv('mesto'), psc: fv('psc'),
@@ -588,6 +588,7 @@
       d.op = fv('op'); d.zvonek = fv('zvonek'); d.tl_zarubne = val('tl_zarubne') || (m.order.frame.length === 1 ? m.order.frame[0] : '');
       d.tl_zdi = fv('tl_zdi'); d.termin = fv('termin'); d.termin_datum = fv('termin_datum'); d.interni = fv('interni');
       d.zaloha_label = zalohaLabel(); d.zaloha = zaloha(); d.doplatek = Math.max(0, r.total - d.zaloha);
+      d.zaloha_platba = val('zaloha_platba') === 'hotove' ? 'hotove' : 'prevod';   /* jak zákazník zaplatí – NE že už zaplatil */
       d.cena_zakladni_bezna = m.regular || m.price;
     }
     return d;
@@ -596,7 +597,7 @@
   function reviewRows(d) {
     var rows = [
       ['Dveře', d.model, 1], ['Barva', d.odstin, 1], ['Zárubeň', d.zarubne, 1], ['Kování', d.kovani, 1], ['Kukátko', d.kukatko, 1], ['Vložky', d.vlozky, 1],
-      ['Otevírání', d.otevirani, 1], ['Šířka', d.sire && d.sire !== 'Nevím' ? d.sire + ' cm' : d.sire, 1], ['Záruka', d.zaruka, 1],
+      ['Otevírání', d.otevirani, 1], ['Šířka', d.sire && d.sire !== 'Nevím' ? d.sire + ' cm' : d.sire, 1], ['Záruka', d.zaruka, 1], ['Platba zálohy', d.zaloha_platba === 'hotove' ? 'hotově na prodejně' : (d.zaloha_platba === 'prevod' ? 'převodem / QR kódem' : ''), 1],
       ['Orientační cena', kc(d.cena_celkem) + ' vč. DPH a montáže', 1],
       ['Jméno', d.jmeno + ' ' + d.prijmeni, 2], ['Telefon', d.telefon, 2], ['E-mail', d.email, 2],
       ['Adresa montáže', [d.ulice, d.psc, d.mesto].filter(Boolean).join(', '), 2],
@@ -606,8 +607,8 @@
     ];
     if (d.fakturace !== BILLING[0]) { rows.push(['Objednatel', d.fak_jmeno, 2], ['Fakturační adresa', d.fak_adresa, 2]); if (d.ic) rows.push(['IČ', d.ic + (d.dic ? ', DIČ ' + d.dic : '') + (d.platce_dph ? ', plátce DPH' : ''), 2]); }
     if (OBJ) {
-      rows[9] = ['Cena celkem', kc(d.cena_celkem) + ' ' + dphText(d.dph_rezim) + ' a montáže' + (d.dph_rezim === 'pdp' ? '' : ' (základ ' + kc(d.cena_bez_dph) + ', DPH ' + kc(d.dph_kc) + ')'), 1];
-      rows.splice(10, 0, ['Záloha / doplatek', kc(d.zaloha) + ' / ' + kc(d.doplatek) + ' po montáži hotově', 1]);
+      rows[10] = ['Cena celkem', kc(d.cena_celkem) + ' ' + dphText(d.dph_rezim) + ' a montáže' + (d.dph_rezim === 'pdp' ? '' : ' (základ ' + kc(d.cena_bez_dph) + ', DPH ' + kc(d.dph_kc) + ')'), 1];
+      rows.splice(11, 0, ['Záloha / doplatek', kc(d.zaloha) + ' / ' + kc(d.doplatek) + ' po montáži hotově', 1]);
       rows.push(['Číslo OP', d.op, 2], ['Zvonek', d.zvonek, 2]);
       rows.push(['Číslo objednávky', d.obj_cislo, 3], ['Datum', d.obj_datum ? new Date(d.obj_datum).toLocaleDateString('cs-CZ') : '', 3], ['Prodavač', d.prodavac, 3],
         ['Tloušťka zárubně', d.tl_zarubne, 3], ['Zeď', [d.zed, d.tl_zdi ? d.tl_zdi + ' cm' : ''].filter(Boolean).join(', '), 3],
@@ -687,7 +688,7 @@
     return f;
   }
   /* data poptávky v odkazu (za #, na server se neposílají) → objednavka-nova.html si je načte */
-  var LINK_KEYS = ['cislo', 'model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'jmeno', 'prijmeni', 'telefon', 'email',
+  var LINK_KEYS = ['cislo', 'model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tedee', 'zaloha_platba', 'jmeno', 'prijmeni', 'telefon', 'email',
     'ulice', 'mesto', 'psc', 'patro', 'vytah', 'doprava_km', 'doprava_cena', 'souradnice', 'fakturace', 'fak_jmeno', 'fak_adresa', 'ic', 'platce_dph', 'zed', 'vyska_cm', 'poznamka'];
   function b64u(str) { var b = new TextEncoder().encode(str), s2 = ''; for (var i = 0; i < b.length; i++) s2 += String.fromCharCode(b[i]); return btoa(s2).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var bin = atob(t), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new TextDecoder().decode(u); }
@@ -727,7 +728,8 @@
     ];
     f.push(['Dobrý den', 'děkujeme za objednávku. V příloze posíláme objednávku v PDF. S dotazy se obracejte na ' + CC + ' nebo +420 725 559 235.']);
     f.push(['Příjmení', d.prijmeni || '']);   /* jen pro oslovení ve vtipu v HTML e-mailu (NAS lib/mail-html.php), v e-mailu se nezobrazuje */
-    if (d.zaloha > 0 && window.BDPlatba) { var pi = window.BDPlatba.info(d.obj_cislo, d.zaloha); f.push(['Platba ' + (d.zaloha_label || 'zálohy').toLowerCase(), kc(d.zaloha) + ' – účet ' + pi.ucet + (pi.vs ? ', variabilní symbol ' + pi.vs : '') + '. QR kód a údaje k platbě: ' + pi.odkaz]); f.push(['Důležité', window.BDPlatba.podminka(d.zaloha_label)]); }
+    if (d.zaloha > 0 && window.BDPlatba && window.BDPlatba.hotove && window.BDPlatba.hotove(d)) { f.push(['Platba ' + (d.zaloha_label || 'zálohy').toLowerCase(), kc(d.zaloha) + ' – ' + window.BDPlatba.hotoveText(d)]); f.push(['Důležité', window.BDPlatba.podminkaHotove(d.zaloha_label)]); }
+    else if (d.zaloha > 0 && window.BDPlatba) { var pi = window.BDPlatba.info(d.obj_cislo, d.zaloha); f.push(['Platba ' + (d.zaloha_label || 'zálohy').toLowerCase(), kc(d.zaloha) + ' – účet ' + pi.ucet + (pi.vs ? ', variabilní symbol ' + pi.vs : '') + '. QR kód a údaje k platbě: ' + pi.odkaz]); f.push(['Důležité', window.BDPlatba.podminka(d.zaloha_label)]); }
     if (d.zakaznik_token && window.BDPlatba && window.BDPlatba.mojeUrl) f.push(['Moje dveře – záruka a servis', window.BDPlatba.mojeUrl(d.zakaznik_token)]);
     /* bonus: aplikace Moje dveře v ceně (od 1. 11. 2026; náhled: localStorage bd-bonus = 1) */
     (function () { var on = Date.now() >= new Date('2026-10-25T00:00:00+01:00').getTime(); try { if (localStorage.getItem('bd-bonus') === '1') on = true; } catch (e) {} if (on) f.push(['Aplikace Moje dveře v ceně', 'K Vašim dveřím patří zdarma aplikace Moje dveře: přehled dveří a záruky, návod na údržbu a vlastní servis, hlášení závady a připomínka roční kontroly. Podrobnosti: ' + new URL('moje-dvere.html', location.href).href]); })();
@@ -783,7 +785,12 @@
       }
       if (voucher) { var vl = $('#doneVoucher'); if (vl) { vl.href = URL.createObjectURL(voucher); vl.download = 'Voucher-Doporuc-a-ziskej-' + d.obj_cislo + '.pdf'; vl.hidden = false; } }
       if (plist) { var hl = $('#doneHandover'); if (hl) { hl.href = URL.createObjectURL(plist); hl.download = 'Predavaci-list-' + d.obj_cislo + '.pdf'; hl.hidden = false; } }
-      if (d.zaloha > 0 && window.BDPlatba && $('#donePay')) {
+      if (d.zaloha > 0 && window.BDPlatba && $('#donePay') && window.BDPlatba.hotove && window.BDPlatba.hotove(d)) {
+        var zlh = (d.zaloha_label || 'zálohy').toLowerCase(); $('#donePayLabel').textContent = zlh === 'záloha' ? 'zálohy' : zlh;
+        $('#donePayQr').innerHTML = ''; $('#donePayCopy').hidden = true;
+        $('#donePayTxt').innerHTML = '<b>' + kc(d.zaloha) + '</b> · ' + esc(window.BDPlatba.hotoveText(d)) + '<br><small style="display:block;margin-top:.5rem;color:#7c2d0c">Přijetí peněz zaevidujte v kartotéce až ve chvíli, kdy je zákazník opravdu zaplatí.</small>';
+        $('#donePay').hidden = false;
+      } else if (d.zaloha > 0 && window.BDPlatba && $('#donePay')) {
         try {
           var pi2 = window.BDPlatba.info(d.obj_cislo, d.zaloha), box = $('#donePayQr'); box.innerHTML = '';
           var cv = window.BDPlatba.canvas(pi2.spd, 360); cv.style.cssText = 'display:block;margin:0 auto;width:min(300px,100%);max-width:100%;height:auto;image-rendering:pixelated'; box.appendChild(cv);

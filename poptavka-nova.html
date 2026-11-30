@@ -294,6 +294,15 @@
             </fieldset>
 
             <fieldset class="pq-block">
+              <legend>Jak budete platit zálohu (rezervaci)?</legend>
+              <p class="pq-help">Teď se nic neplatí. Zálohu zaplatíte až po potvrzení objednávky, podle toho, co vám vyhovuje.</p>
+              <div class="pq-chips">
+                <label class="pq-opt pq-chip"><input type="radio" name="zaloha_platba" value="prevod" checked>🏦 Převodem / QR kódem</label>
+                <label class="pq-opt pq-chip"><input type="radio" name="zaloha_platba" value="hotove">💵 Hotově na prodejně v Mostě</label>
+              </div>
+            </fieldset>
+
+            <fieldset class="pq-block">
               <legend>Kam se mají dveře otevírat?</legend>
               <p class="pq-help">Díváte se na dveře zevnitř (z bytu nebo domu), tak jako při zaměření a montáži.</p>
               <div class="pq-tiles" id="pqOpening"></div>
@@ -547,7 +556,7 @@
   document.getElementById('navToggle').addEventListener('click', () => navbar.classList.toggle('open'));
 </script>
 <script src="formulare-klient.js?v=20261030a"></script>
-<script src="poptavka-pdf/poptavka-pdf-nova.js?v=20261119a"></script>
+<script src="poptavka-pdf/poptavka-pdf-nova.js?v=20261130a"></script>
 <script src="poptavka-dvere-nova.js?v=20261130a"></script>
 <script src="cookies.js?v=5" defer></script>
 <script src="bonus.js?v=20261117b" defer></script>
