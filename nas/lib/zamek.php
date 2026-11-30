@@ -131,6 +131,30 @@ function zamek_puvodni_skript() {
   function otevri(){if(location.hash==='#puvodni')d.open=true}window.addEventListener('hashchange',otevri);otevri();});</script><?php
 }
 
+// Pojistka u ruční evidence zálohy (30. 11. 2026, objednávka 96/2026 se omylem zapsala jako zaplacená hotově):
+// tlačítka v boxu „Platba zálohy“ jasně říkají, že peníze UŽ přišly, před uložením se ptají a Enter v políčkách formulář neodešle.
+// Ukáže i to, jak chce zákazník platit (data_json.zaloha_platba z formuláře objednávky: prevod / hotove) – to NENÍ přijetí zálohy.
+function zamek_zaloha_skript($r) {
+  if (($r['typ'] ?? '') !== 'objednavka_interni') return;
+  $d = json_decode((string)($r['data_json'] ?? ''), true) ?: [];
+  $zp = (string)($d['zaloha_platba'] ?? '');
+  $info = $zp === 'hotove' ? '💵 Zákazník bude platit hotově na prodejně.' : ($zp === 'prevod' ? '🏦 Zákazník bude platit převodem / QR kódem.' : '');
+  $jeZapl = trim((string)($r['zaloha_prijata_dne'] ?? '')) !== '';
+  ?><script>document.addEventListener('DOMContentLoaded',function(){
+  var a=document.querySelector('input[name="akce"][value="zaloha"]');if(!a)return;var f=a.form;
+  var info=<?= json_encode($info, JSON_UNESCAPED_UNICODE) ?>;
+  if(info){var p=document.createElement('p');p.style.cssText='margin:.2em 0 .6em;font-weight:600';p.textContent=info+(<?= $jeZapl ? 'true' : 'false' ?>?'':' Zálohu zaevidujte, až peníze opravdu dorazí.');f.parentNode.insertBefore(p,f);}
+  var bh=f.querySelector('button[value="hotove"]'),bp=f.querySelector('button[value="prevodem"]');
+  if(bh)bh.textContent='💵 Peníze jsem převzal(a) hotově';
+  if(bp)bp.textContent='🏦 Platba přišla na účet (převod)';
+  f.querySelectorAll('input').forEach(function(i){i.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();}});});
+  function ptej(e,jak){var c=(f.castka&&f.castka.value)||'';var m=f.poslat&&f.poslat.checked;
+    if(!confirm('Opravdu zákazník zálohu '+c+' Kč UŽ zaplatil '+jak+'?\n\nZáloha se zapíše jako PŘIJATÁ, objednávka se potvrdí a zamkne'+(m?' a zákazníkovi odejde e-mail „Potvrzení přijaté zálohy“':'')+'.\n\nPokud zákazník teprve zaplatí, dejte Zrušit.'))e.preventDefault();}
+  if(bh)bh.addEventListener('click',function(e){ptej(e,'v hotovosti (máte peníze v ruce)');});
+  if(bp)bp.addEventListener('click',function(e){ptej(e,'převodem (platba je na účtu)');});
+  });</script><?php
+}
+
 // Okno „Zámek a historie“ do detailu záznamu.
 function zamek_box($pdo, $r) {
   $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
@@ -144,6 +168,8 @@ function zamek_box($pdo, $r) {
   $adm = function_exists('uziv_admin') && uziv_admin();
   zamek_puvodni_skript();
   zamek_smazat_box($pdo, $r);
+  if (is_file(__DIR__ . '/akceptace.php')) { require_once __DIR__ . '/akceptace.php'; if (function_exists('akc_kartoteka_box')) akc_kartoteka_box($id); }   // box „Akceptace objednávky“ (9. 11. 2026)
+  zamek_zaloha_skript($r);   // pojistka u ruční evidence zálohy (30. 11. 2026)
   if (!$hlidany && !$h) return;
   ?><div class="box" id="zamek"><h3>Zámek a historie</h3>
     <?php if (isset($msg[$zpr])): ?><div class="<?= $msg[$zpr][0] ?>"><?= $e($msg[$zpr][1]) ?></div><?php endif; ?>
