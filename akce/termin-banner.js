@@ -38,7 +38,7 @@
       : '<a class="btn" href="poptavka.html">Chci termín →</a>';
     var s = document.createElement('section'); s.className = 'tm-band';
     s.innerHTML = '<div class="container tm-in"><span class="tm-ic">🗓️</span>' +
-      '<span class="tm-txt"><strong>Letošní montážní termíny už docházejí.</strong> ' +
+      '<span class="tm-txt"><strong>Poslední volná místa na montáž ještě letos.</strong> ' +
       '<span>Objednejte teď – akční cenu vám držíme, i když montáž vyjde až na leden.</span></span>' + btn + '</div>';
     nav.parentNode.insertBefore(s, nav.nextSibling);
 
