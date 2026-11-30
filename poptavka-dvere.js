@@ -76,6 +76,10 @@
       widths: [['80'], ['90'], ['Nevím']],
       widthHint: 'Standardní šířka je 80 cm. Šířku 90 cm s vámi ověříme.',
       warranty: [['Základní záruka 2 roky', 0]],
+      locks: [
+        { n: 'Standardní vložka (bez vrtulky)', d: 2, p: 0, def: 1 },
+        { n: 'Vložka s vrtulkou a 5 klíči', d: 1, p: 1000 }
+      ],
       included: 'Nová lakovaná zárubeň, nerezový práh, kování, 3 klíče s kartou, kukátko, montáž na klíč, odvoz starých dveří a hrubý úklid.'
     },
     magnum56: {
@@ -154,7 +158,6 @@
   MODELS.premium60.order = { frame: ['11,5 cm'], zaloha: 10000, zalohaLabel: 'Rezervace', extras: [
     { id: 'klice', n: 'Klíče navíc', p: 400, type: 'qty' }] };
   MODELS.extreme54.order = { frame: ['15 cm', '10 cm'], zaloha: 'sklad', zalohaLabel: 'Záloha', extras: [
-    { id: 'vrtulka', n: 'Vložka s vrtulkou a 5 klíči', p: 1000, type: 'check' },
     { id: 'klice', n: 'Klíče navíc', p: 400, type: 'qty' }] };
   MODELS.magnum56.order = { frame: ['15 cm', '9 cm'], zaloha: null, zalohaLabel: 'Záloha', openOut: true, extras: [
     { id: 'klice', n: 'Klíče navíc', p: 400, type: 'qty' },
@@ -290,7 +293,7 @@
 
     $('#pqLockBlock').hidden = !m.locks;
     $('#pqLocks').innerHTML = (m.locks || []).map(function (h) {
-      return radio('vlozky', h.n, svgLocks(h.d < 2) + '<span>' + esc(h.n) + '</span>' + plus(h.p), 'pq-tile', ' data-p="' + h.p + '"');
+      return radio('vlozky', h.n, svgLocks(h.d < 2) + '<span>' + esc(h.n) + '</span>' + plus(h.p), 'pq-tile', ' data-p="' + h.p + '"' + (h.def ? ' checked' : ''));
     }).join('');
 
     $('#pqSmartBlock').hidden = !m.smart;
