@@ -42,16 +42,17 @@
       '<span>Objednejte teď – akční cenu vám držíme, i když montáž vyjde až na leden.</span></span>' + btn + '</div>';
     nav.parentNode.insertBefore(s, nav.nextSibling);
 
-    // 3) Posunutí pod fixní menu: když je samostatný akční pruh (#akceBar), ten už odsazuje tělo – nic nepřidáváme.
-    //    Jinak (menu je fixní a akční pruh není) posadíme pruh o výšku menu níž, ať ho menu nepřekrývá.
+    // 3) Posunutí pod fixní menu: pruh je první v toku, takže si vždy odsadí výšku menu.
+    //    Samostatný akční pruh (#akceBar) si svou výšku řeší sám přes padding-top těla – ty se sečtou,
+    //    takže náš pruh skončí pod menu i pod akčním pruhem (žádné překrývání).
     try {
-      if (!document.getElementById('akceBar')) {
-        var dolad = function () {
-          var fixed = getComputedStyle(nav).position === 'fixed';
-          s.style.marginTop = fixed ? Math.round(nav.getBoundingClientRect().height) + 'px' : '';
-        };
-        dolad(); window.addEventListener('resize', dolad);
-      }
+      var dolad = function () {
+        var fixed = getComputedStyle(nav).position === 'fixed';
+        s.style.marginTop = fixed ? Math.round(nav.getBoundingClientRect().height) + 'px' : '';
+      };
+      dolad();
+      window.addEventListener('resize', dolad);
+      setTimeout(dolad, 1500); // menu/akční pruh se dopočítá až po načtení – přeměřit
     } catch (e) {}
   }
 
