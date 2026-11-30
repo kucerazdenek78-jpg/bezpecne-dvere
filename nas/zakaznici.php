@@ -7,6 +7,7 @@
 // 30. 10. 2026: karta zákazníka jako rozcestník (odkaz sem vede z Google Kontaktů v telefonu): rychlé akce (zavolat, nová nabídka
 // s vyplněným zákazníkem, servis), rozpracované nabídky zákazníka, servis u každé objednávky a rychlý zápis do poznámky s datem a jménem.
 // 30. 10. 2026: ikona mapy 🗺️ u adresy na kartě zákazníka a u města v seznamu (bd_mapa v lib/menu.php).
+// 28. 11. 2026: Google Kontakty na víc účtů – každý účet (telefon zaměstnance) má vlastní klíč/skript, spravuje se zde (přidat, přejmenovat, nový klíč, odebrat, kalendář).
 require __DIR__ . '/lib/start.php';
 if (pres_tunel()) {
   $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
@@ -74,7 +75,6 @@ function zk_klic_kontakt(array $c): string {   // stejné pravidlo jako zk_klic 
   $cs = preg_split('/\s+/u', trim($c['jmeno'])); $prij = count($cs) > 1 ? array_pop($cs) : '';
   return zk_klic(['telefon' => $c['telefon'], 'email' => $c['email'], 'jmeno' => implode(' ', $cs), 'prijmeni' => $prij, 'mesto' => $c['mesto']], []);
 }
-function zk_google_nast(): array { global $DATA; $f = $DATA . '/kontakty-sync.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
 $zk_uloz_pole = function (string $k, array $pole, array $navic = []) use ($pdo) {   // zapíše vybraná pole do zakaznik_info (založí řádek, když chybí)
   $pdo->prepare('INSERT OR IGNORE INTO zakaznik_info (klic) VALUES (?)')->execute([$k]);
   $pole = array_merge($pole, $navic, ['upraveno' => date('Y-m-d H:i')]);
@@ -128,11 +128,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $txt = (string)file_get_contents($_FILES['vcf']['tmp_name'], false, null, 0, 8 * 1048576);
     $GLOBALS['IMPORT'] = array_slice(zk_vcf_cti($txt), 0, 3000);
   }
-  if ($akce === 'google_klic' && !uziv_admin()) { header('Location: zakaznici.php?google=1'); exit; }   // klíč zakládá a mění jen administrátor
-  if ($akce === 'google_klic') {   // Google Kontakty: založit / změnit tajný klíč (starý přestane platit)
-    $nast = zk_google_nast(); $nast['token'] = bin2hex(random_bytes(20)); $nast['zalozeno'] = date('Y-m-d H:i'); unset($nast['stazeno'], $nast['pocet']);
-    @file_put_contents($DATA . '/kontakty-sync.json', json_encode($nast, JSON_UNESCAPED_UNICODE), LOCK_EX);
-    header('Location: zakaznici.php?google=1&novy_klic=1'); exit;
+  // Google Kontakty – správa účtů (každý účet vlastní klíč); zakládá a mění jen administrátor
+  if (strncmp($akce, 'google_', 7) === 0 && !uziv_admin()) { header('Location: zakaznici.php?google=1'); exit; }
+  if ($akce === 'google_pridat') {   // přidat nový účet (vlastní tajný klíč)
+    $nast = gk_nacti();
+    $nast['ucty'][] = gk_ucet_doplnit(['nazev' => mb_substr(trim((string)($_POST['nazev'] ?? '')), 0, 60) ?: 'Účet',
+      'token' => bin2hex(random_bytes(20)), 'zalozeno' => date('Y-m-d H:i'), 'kalendar' => !empty($_POST['kalendar'])]);
+    gk_uloz($nast);
+    header('Location: zakaznici.php?google=1&pridano=1'); exit;
+  }
+  if (in_array($akce, ['google_klic', 'google_smazat', 'google_kalendar', 'google_nazev'], true)) {   // úkony nad jedním účtem podle uid
+    $nast = gk_nacti(); $ix = gk_index_id($nast, (string)($_POST['uid'] ?? ''));
+    if ($ix !== null) {
+      if ($akce === 'google_klic') { $nast['ucty'][$ix]['token'] = bin2hex(random_bytes(20)); $nast['ucty'][$ix]['zalozeno'] = date('Y-m-d H:i'); $nast['ucty'][$ix]['stazeno'] = ''; $nast['ucty'][$ix]['pocet'] = 0; }
+      elseif ($akce === 'google_smazat') { array_splice($nast['ucty'], $ix, 1); }
+      elseif ($akce === 'google_kalendar') { $nast['ucty'][$ix]['kalendar'] = !empty($_POST['kalendar']); }
+      elseif ($akce === 'google_nazev') { $nast['ucty'][$ix]['nazev'] = mb_substr(trim((string)($_POST['nazev'] ?? '')), 0, 60) ?: $nast['ucty'][$ix]['nazev']; }
+      gk_uloz($nast);
+    }
+    header('Location: zakaznici.php?google=1' . ($akce === 'google_klic' ? '&novy_klic=1' : '')); exit;
   }
   if ($akce === 'vcf_import') {   // 2. krok: vybrané kontakty uložit
     $data = json_decode((string)base64_decode((string)($_POST['data'] ?? ''), true), true) ?: [];
@@ -184,33 +198,48 @@ a{color:#1f5fbf}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 details>summary{cursor:pointer;font-weight:600}
 @media(max-width:700px){.hide-m{display:none}}
 </style></head><body><?php require_once __DIR__ . '/lib/menu.php'; bd_bar('zakaznici'); ?><main>
-<?php if (isset($_GET['google'])): $gn = zk_google_nast();
-  $feed = rtrim((string)($cfg['formulare_url'] ?? 'https://formulare.dvere.app'), '/') . '/kontakty-sync.php?t=' . ($gn['token'] ?? '');
-  $skript = str_replace('__FEED__', $feed, (string)@file_get_contents(__DIR__ . '/lib/kontakty-skript.gs')); ?>
+<?php if (isset($_GET['google'])): $gn = gk_nacti();
+  $base = rtrim((string)($cfg['formulare_url'] ?? 'https://formulare.dvere.app'), '/');
+  $sablona = (string)@file_get_contents(__DIR__ . '/lib/kontakty-skript.gs'); ?>
   <p><a href="zakaznici.php">← Zákazníci</a></p>
   <h1>🔄 Zákazníci do Google Kontaktů</h1>
-  <p class="mut">Stačí jednou, asi 5 minut. Každý zaměstnanec si skript vloží do <b>svého</b> Google účtu – zákazníci se mu pak sami objevují v Kontaktech v telefonu. Všichni používají stejný skript.</p>
-  <?php if (isset($_GET['novy_klic'])): ?><div class="ok">Nový klíč je založený<?= !empty($gn['stazeno']) ? '' : ' – teď vložte skript níže do Google (starý skript s předchozím klíčem už nefunguje)' ?>.</div><?php endif; ?>
-  <div class="box"><h3>Stav</h3>
-    <?php if (empty($gn['token'])): ?><p>Synchronizace zatím není zapnutá.</p>
-      <?php if (uziv_admin()): ?><form method="post"><input type="hidden" name="akce" value="google_klic"><button>Zapnout – vytvořit tajný klíč</button></form><?php else: ?><p class="mut">Zapnout ji může administrátor – požádejte ho.</p><?php endif; ?>
-    <?php else: ?><p><?= !empty($gn['stazeno']) ? '✅ Google si zákazníky naposledy stáhl <b>' . $e(date('j. n. Y H:i', strtotime($gn['stazeno']))) . '</b> (' . (int)($gn['pocet'] ?? 0) . ' zákazníků s telefonem nebo e-mailem).' : '⏳ Google si zákazníky zatím nestáhl – vložte a spusťte skript podle návodu.' ?></p>
-      <?php if (uziv_admin()): ?><form method="post" onsubmit="return confirm('Vytvořit nový klíč? Starý skript v Google přestane fungovat a bude potřeba vložit nový.')"><input type="hidden" name="akce" value="google_klic"><button class="sec">Vytvořit nový klíč (když unikl / pro jiný účet)</button> <span class="mut">klíč založen <?= $e($gn['zalozeno'] ?? '') ?></span></form><?php endif; ?><?php endif; ?></div>
-  <?php if (!empty($gn['token'])): ?>
-  <div class="box"><h3>Návod (jednou, asi 5 minut, ideálně na počítači)</h3><ol>
-    <li>Přihlaste se do Google účtu, který máte v telefonu, a otevřete <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → Nový projekt</a>. Projekt pojmenujte např. „Bezpečné dveře – kontakty“.</li>
-    <li>Smažte, co je v editoru, a vložte celý skript níže (tlačítko <b>Zkopírovat skript</b>).</li>
-    <li>Vlevo u <b>Služby</b> klikněte na <b>+</b>, vyberte <b>People API</b> a dejte <b>Přidat</b>.</li>
-    <li>Uložte (ikona diskety), nahoře vyberte funkci <b>nastavit</b> a klikněte <b>Spustit</b>.</li>
-    <li>Google se zeptá na oprávnění: <b>Zkontrolovat oprávnění</b> → vyberte účet → „Google tuto aplikaci neověřil“ → <b>Rozšířené</b> → <b>Přejít na … (nebezpečné)</b> → <b>Povolit</b>. (Je to váš vlastní skript, proto ho Google neověřoval.)</li>
-    <li>Hotovo – skript se teď spouští sám každých 30 minut. Zákazníci se objeví v Kontaktech ve skupině „Zákazníci Bezpečné dveře“ a do telefonu se dostanou běžnou synchronizací Google účtu.</li></ol>
-    <p class="mut">Zákazníka, kterého už v telefonu máte se stejným číslem, skript nepřepíše – jen ho zařadí do skupiny. Nic nemaže. Adresa ve skriptu obsahuje tajný klíč – nikomu mimo firmu ji neposílejte; při podezření ať administrátor dá „Vytvořit nový klíč“.</p></div>
-  <div class="box"><h3>Skript</h3><p><button type="button" id="gsKop">📋 Zkopírovat skript</button> <span class="mut" id="gsInfo"></span></p>
-    <textarea id="gsKod" rows="16" readonly style="font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre"><?= $e($skript) ?></textarea></div>
-  <script>document.getElementById('gsKop').addEventListener('click', function () { var t = document.getElementById('gsKod'), i = document.getElementById('gsInfo');
+  <p class="mut">Každý účet (telefon zaměstnance) má <b>vlastní</b> skript s vlastním klíčem – vloží se jednou do jeho Google účtu (asi 5 minut) a zákazníci se mu pak sami objevují v Kontaktech. Když se telefon ztratí, u jeho účtu dáte „Vytvořit nový klíč“ nebo ho odeberete – ostatních se to nedotkne.</p>
+  <?php if (isset($_GET['pridano'])): ?><div class="ok">Účet přidaný – rozbalte u něj „Skript“, zkopírujte ho a vložte do jeho Google účtu.</div><?php endif; ?>
+  <?php if (isset($_GET['novy_klic'])): ?><div class="ok">Nový klíč je založený – vložte do Google účtu nový skript (starý s předchozím klíčem už nefunguje).</div><?php endif; ?>
+  <?php if (!$gn['ucty']): ?><div class="box"><p>Zatím není nastavený žádný účet. Přidejte první níže.</p></div><?php endif; ?>
+  <?php foreach ($gn['ucty'] as $gu): $feed = $base . '/kontakty-sync.php?t=' . $gu['token']; $skript = str_replace('__FEED__', $feed, $sablona); $uid = $e($gu['id']); ?>
+  <div class="box">
+    <h3 style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px">📇 <?= $e($gu['nazev']) ?>
+      <?= !empty($gu['stazeno']) ? '<span class="chip ok">naposledy ' . $e(date('j. n. H:i', strtotime($gu['stazeno']))) . ' · ' . (int)$gu['pocet'] . ' zák.</span>' : '<span class="chip warn">čeká na vložení skriptu</span>' ?>
+      <?= !empty($gu['kalendar']) ? '<span class="chip">+ kalendář</span>' : '' ?></h3>
+    <p class="mut">klíč založen <?= $e($gu['zalozeno'] ?: '–') ?></p>
+    <details><summary>📋 Skript pro tento účet (vložit do Google Apps Script)</summary>
+      <p style="margin-top:8px"><button type="button" class="gsKop" data-cil="gs-<?= $uid ?>">📋 Zkopírovat skript</button> <span class="mut gsInfo"></span></p>
+      <textarea id="gs-<?= $uid ?>" rows="12" readonly style="font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;width:100%"><?= $e($skript) ?></textarea>
+      <ol class="mut" style="margin-top:8px"><li>Přihlaste se do Google účtu, který je v telefonu, a otevřete <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com → Nový projekt</a>.</li>
+        <li>Smažte obsah editoru a vložte skript výše (tlačítko „Zkopírovat skript“).</li>
+        <li>Vlevo u <b>Služby</b> dejte <b>+</b> → <b>People API</b> → <b>Přidat</b>.</li>
+        <li>Uložte, nahoře vyberte funkci <b>nastavit</b> → <b>Spustit</b> → povolte oprávnění (Rozšířené → Přejít → Povolit).</li>
+        <li>Hotovo – běží každých 30 min, zákazníci ve skupině „Zákazníci Bezpečné dveře“.</li></ol></details>
+    <?php if (uziv_admin()): ?><div class="row" style="margin-top:8px;gap:6px;align-items:end">
+      <form method="post" style="display:flex;gap:6px;align-items:end"><input type="hidden" name="akce" value="google_nazev"><input type="hidden" name="uid" value="<?= $uid ?>"><label style="font-size:13px;color:#5a6676">Název<br><input name="nazev" value="<?= $e($gu['nazev']) ?>" size="18"></label><button class="sec">Přejmenovat</button></form>
+      <form method="post" onsubmit="return confirm('Vytvořit nový klíč? Starý skript tohoto účtu přestane fungovat a bude potřeba vložit nový.')"><input type="hidden" name="akce" value="google_klic"><input type="hidden" name="uid" value="<?= $uid ?>"><button class="sec">Vytvořit nový klíč</button></form>
+      <form method="post"><input type="hidden" name="akce" value="google_kalendar"><input type="hidden" name="uid" value="<?= $uid ?>"><input type="hidden" name="kalendar" value="<?= $gu['kalendar'] ? '' : '1' ?>"><button class="sec"><?= $gu['kalendar'] ? 'Vypnout kalendář' : 'Zapnout kalendář' ?></button></form>
+      <form method="post" onsubmit="return confirm('Odebrat účet „<?= $e($gu['nazev']) ?>“? Jeho skript přestane fungovat.')"><input type="hidden" name="akce" value="google_smazat"><input type="hidden" name="uid" value="<?= $uid ?>"><button class="del">Odebrat</button></form>
+    </div><?php endif; ?>
+  </div>
+  <?php endforeach; ?>
+  <?php if (uziv_admin()): ?><div class="box"><h3>➕ Přidat účet</h3>
+    <form method="post" class="row"><input type="hidden" name="akce" value="google_pridat">
+      <label>Název (např. Zdeněk, máma, prodejna)<br><input name="nazev" size="22" required></label>
+      <label style="align-self:center;font-size:14px"><input type="checkbox" name="kalendar" value="1"> upozornění do kalendáře (nestihnuté nabídky)</label>
+      <button>Přidat účet</button></form>
+    <p class="mut" style="margin-top:6px">Upozornění do kalendáře nechte zapnuté jen u svého účtu – ostatním by chodila vaše interní upozornění „nestihli jsme nabídku“. Adresa ve skriptu obsahuje tajný klíč – neposílejte ji nikomu mimo firmu; při podezření dejte u účtu „Vytvořit nový klíč“.</p></div>
+  <?php else: ?><p class="mut">Účty pro synchronizaci spravuje administrátor.</p><?php endif; ?>
+  <script>document.querySelectorAll('.gsKop').forEach(function (b) { b.addEventListener('click', function () {
+    var t = document.getElementById(b.dataset.cil), i = b.parentNode.querySelector('.gsInfo');
     function ok() { i.textContent = '✓ zkopírováno – vložte do editoru Google Apps Script'; }
-    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, function () { t.select(); document.execCommand('copy'); ok(); }); else { t.select(); document.execCommand('copy'); ok(); } });</script>
-  <?php endif; ?>
+    if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, function () { t.select(); document.execCommand('copy'); ok(); }); else { t.select(); document.execCommand('copy'); ok(); } }); });</script>
 <?php elseif (!empty($GLOBALS['IMPORT']) || (($_POST['akce'] ?? '') === 'vcf_nahled')): $imp = $GLOBALS['IMPORT'] ?? [];
   $vseI = zk_vsichni($pdo, $info, true); ?>
   <p><a href="zakaznici.php">← Zákazníci</a></p>
@@ -348,7 +377,8 @@ details>summary{cursor:pointer;font-weight:600}
     <?php if ($vsechnyStitky): ?><label>Štítek<br><select name="stitek"><option value="">všechny</option><?php foreach (array_keys($vsechnyStitky) as $s): ?><option<?= $st === $s ? ' selected' : '' ?>><?= $e($s) ?></option><?php endforeach; ?></select></label><?php endif; ?>
     <label>Řadit<br><select name="razeni"><option value="posledni"<?= $ra === 'posledni' ? ' selected' : '' ?>>poslední aktivita</option><option value="jmeno"<?= $ra === 'jmeno' ? ' selected' : '' ?>>jméno</option><option value="pocet"<?= $ra === 'pocet' ? ' selected' : '' ?>>počet záznamů</option></select></label>
     <button>Zobrazit</button> <a class="btn sec" href="zakaznici.php">Zrušit</a></form></div>
-  <?php $gn0 = zk_google_nast(); $gChip = !empty($gn0['stazeno']) ? '<span class="chip ok">Google ' . $e(date('j. n. H:i', strtotime($gn0['stazeno']))) . '</span>' : (!empty($gn0['token']) ? '<span class="chip warn">Google čeká na skript</span>' : '<span class="chip">Google vypnuto</span>'); ?>
+  <?php $gn0 = gk_nacti(); $gPocet = count($gn0['ucty']); $gAkt = count(array_filter($gn0['ucty'], fn($x) => !empty($x['stazeno'])));
+    $gChip = $gPocet ? '<span class="chip ok">Google: ' . $gPocet . ' ' . ($gPocet === 1 ? 'účet' : ($gPocet < 5 ? 'účty' : 'účtů')) . '</span>' : '<span class="chip">Google vypnuto</span>'; ?>
   <details class="box"<?= isset($_GET['import']) ? ' open' : '' ?>><summary style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">📱 Telefon a kontakty <?= $gChip ?> <span class="mut">▾ export, import, Google</span> <a class="btn" href="zakaznici.php?novy=1" style="margin-left:auto;padding:5px 12px;font-size:14px" onclick="event.stopPropagation()">➕ Nový zákazník</a></summary>
     <p class="row" style="margin-top:10px"><a class="btn sec" href="zakaznici.php?vcf=vse">⬇ Export všech do telefonu (.vcf)</a>
       <a class="btn sec" href="zakaznici.php?google=1">🔄 Google Kontakty <?= $gChip ?></a></p>
