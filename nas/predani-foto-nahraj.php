@@ -1,6 +1,6 @@
 <?php
 // Nahrání fotky z předání dveří (30. 11. 2026, box „📷 Fotky z předání“ na predani.php – lib/predani-foto.php).
-// POST t (token předání), druh (stitek / dvere), reklama (1 = zákazník souhlasí s reklamou), foto + nahled (JPEG zmenšené v prohlížeči).
+// POST t (token předání), druh (stitek / dvere), foto + nahled (JPEG zmenšené v prohlížeči).
 // Ukládá k objednávce do $DATA/fotky/<id>/ (stejně jako fotky v kartotéce) a popisek do predani-fotky.json. Jde i u zamčené objednávky
 // (zámek po záloze hlídá úpravy objednávky, fotky z předání ji nemění). Stejná ochrana jako predani.php. Odpověď JSON.
 require __DIR__ . '/lib/start.php';
@@ -32,9 +32,9 @@ $jm = bin2hex(random_bytes(8));
 if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $jm . '.jpg') || !move_uploaded_file($nh['tmp_name'], $dir . '/' . $jm . '_n.jpg')) foto_json(false, 'Fotku se nepodařilo uložit.');
 $kdo = function_exists('uziv_jmeno') ? (string)uziv_jmeno() : '';
 $pp = pf_popisky($id);
-$pp[$jm . '.jpg'] = ['druh' => $druh, 'reklama' => $druh === 'dvere' && !empty($_POST['reklama']), 'cas' => date('Y-m-d H:i:s'), 'kdo' => $kdo];
+$pp[$jm . '.jpg'] = ['druh' => $druh, 'reklama' => $druh === 'dvere', 'cas' => date('Y-m-d H:i:s'), 'kdo' => $kdo];
 pf_popisky_uloz($id, $pp);
 try {   // záznam do historie objednávky (jméno doplní hist_pis)
-  if (function_exists('hist_pis')) hist_pis($pdo, $id, 'fotka z předání nahrána (' . ($druh === 'stitek' ? 'štítek s QR kódem' : 'dveře' . (!empty($_POST['reklama']) ? ', souhlas s reklamou' : '')) . ')');
+  if (function_exists('hist_pis')) hist_pis($pdo, $id, 'fotka z předání nahrána (' . ($druh === 'stitek' ? 'štítek s QR kódem' : 'dveře') . ')');
 } catch (Throwable $e) {}
 foto_json(true);

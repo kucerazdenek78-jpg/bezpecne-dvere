@@ -157,7 +157,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Neřešeno: e-mail zákazníkovi „Potvrzení přijaté zálohy“ v kartoteka.php píše „připsané“ i u hotovosti; ruční „převodem“ + pozdější spárování z banky může poslat XML dvakrát.
 
 ## Fotky z předání dveří (od 30. 11. 2026)
-- Na stránce dveří `predani.php` (QR z předávacího listu) je box „📷 Fotky z předání“: 1. štítek s QR kódem (výrobní číslo), 2. hotové dveře + zaškrtávátko souhlasu zákazníka s reklamou. Po podpisu na displeji (`predani-podpis.php`) vede na box tlačítko „📷 Teď vyfotit štítek s QR kódem a dveře“.
-- NAS: `lib/predani-foto.php` (box `pf_box`, vkládá ho `pf_hook()` z `lib/menu.php` přes ob_start – predani.php se nepřepisuje), nahrávání `predani-foto-nahraj.php` (jde i u zamčené objednávky, zápis do historie), fotky v `$DATA/fotky/<id>/` jako ostatní fotky záznamu, popisky `predani-fotky.json` (druh stitek/dvere, reklama, cas, kdo).
-- Přehled pro reklamu: `fotky-reklama.php` (⚙️ Správa → 📷 Fotky dveří (reklama)); výchozí jen fotky se souhlasem.
+- Na stránce dveří `predani.php` (QR z předávacího listu) je box „📷 Fotky z předání“: 1. štítek s QR kódem (výrobní číslo), 2. hotové dveře – fotí se jen zvenku z chodby, proto **bez souhlasu zákazníka** (Zdeněk 30. 11. 2026); bez lidí, čísla bytu a jmenovky. Po podpisu na displeji (`predani-podpis.php`) vede na box tlačítko „📷 Teď vyfotit štítek s QR kódem a dveře“.
+- NAS: `lib/predani-foto.php` (box `pf_box`, vkládá ho `pf_hook()` z `lib/menu.php` přes ob_start – predani.php se nepřepisuje), nahrávání `predani-foto-nahraj.php` (jde i u zamčené objednávky, zápis do historie), fotky v `$DATA/fotky/<id>/` jako ostatní fotky záznamu, popisky `predani-fotky.json` (druh stitek/dvere, cas, kdo).
+- Přehled pro reklamu: `fotky-reklama.php` (⚙️ Správa → 📷 Fotky dveří (reklama)): dveře a štítky.
 - Neřešeno: v okně Fotky v kartotéce se u fotek z předání neukazuje popisek (lib/foto.php beze změny).

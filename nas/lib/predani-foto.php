@@ -1,8 +1,8 @@
 <?php
 // Fotky při předání dveří (30. 11. 2026, přání Zdeňka): technik u zákazníka vyfotí 1) štítek s QR kódem na dveřích a 2) hotové dveře
-// (pro reklamu, se souhlasem zákazníka). Fotky se ukládají ke stejnému záznamu jako ostatní fotky v kartotéce (lib/foto.php,
+// (pro reklamu; fotí se jen zvenku z chodby, proto bez souhlasu zákazníka – rozhodnutí Zdeňka 30. 11. 2026). Fotky se ukládají ke stejnému záznamu jako ostatní fotky v kartotéce (lib/foto.php,
 // $DATA/fotky/<id>/ – v kartotéce je uvidíte v okně Fotky u objednávky). Nahrává se přes predani-foto-nahraj.php (jde i u zamčené
-// objednávky – po záloze je záznam zamčený a kartoteka.php by fotku odmítla). Popisky (druh stitek / dvere, souhlas s reklamou,
+// objednávky – po záloze je záznam zamčený a kartoteka.php by fotku odmítla). Popisky (druh stitek / dvere, příznak reklama,
 // kdo a kdy) jsou v $DATA/fotky/<id>/predani-fotky.json.
 // Box se vkládá do stránky dveří predani.php (načítá se z lib/menu.php, protože predani.php se přes MCP nepřepisuje).
 // Přehled všech fotek dveří pro reklamu: fotky-reklama.php.
@@ -34,14 +34,13 @@ function pf_box(PDO $pdo, string $t): string {
     . '<div class="mut">Ostře a zblízka, ať jde přečíst QR kód i výrobní číslo.</div>' . $nahl($ma['stitek'])
     . '<input type="file" accept="image/*" capture="environment" id="pfStitek" hidden><button type="button" class="pfBtn" data-druh="stitek" data-vstup="pfStitek" style="' . $bs . '">📷 Vyfotit štítek s QR kódem</button></div>'
     . '<div style="border-top:1px solid #e4e8ee;padding-top:10px;margin-top:12px"><b>2. Hotové dveře</b> ' . $ok(count($ma['dvere']))
-    . '<div class="mut">Celé dveře na výšku, rovně, uklizené okolí, bez lidí a bez čísla bytu / jmenovky na zvonku.</div>' . $nahl($ma['dvere'])
-    . '<label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:15px"><input type="checkbox" id="pfReklama" style="width:20px;height:20px;flex:none;margin-top:2px"><span>Zákazník souhlasí, že fotku dveří můžeme použít v reklamě (web, Facebook, Instagram) – bez jména a adresy.</span></label>'
+    . '<div class="mut">Z chodby, celé dveře na výšku, rovně, uklizené okolí, bez lidí a bez čísla bytu / jmenovky na zvonku. Fotka se použije pro reklamu.</div>' . $nahl($ma['dvere'])
     . '<input type="file" accept="image/*" capture="environment" id="pfDvere" hidden multiple><button type="button" class="pfBtn" data-druh="dvere" data-vstup="pfDvere" style="' . $bs . '">📷 Vyfotit dveře</button></div>'
     . '<p id="pfStav" class="mut" style="margin:8px 0 0"></p></div>';
   $o .= '<script>(function(){var T=' . json_encode($t) . ',st=document.getElementById("pfStav");'
     . 'function zm(s,max,q){return createImageBitmap(s,{imageOrientation:"from-image"}).then(function(b){var k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));c.getContext("2d").drawImage(b,0,0,c.width,c.height);return new Promise(function(ok,ne){c.toBlob(function(x){x?ok(x):ne(new Error("převod"))},"image/jpeg",q)})})}'
     . 'document.querySelectorAll(".pfBtn").forEach(function(btn){var inp=document.getElementById(btn.dataset.vstup);btn.addEventListener("click",function(){inp.click()});'
-    . 'inp.addEventListener("change",function(){var fs=[].slice.call(inp.files||[]);if(!fs.length)return;var druh=btn.dataset.druh,rek=druh==="dvere"&&document.getElementById("pfReklama").checked?"1":"",max=druh==="dvere"?2560:1800,hot=0,chyby=[];'
+    . 'inp.addEventListener("change",function(){var fs=[].slice.call(inp.files||[]);if(!fs.length)return;var druh=btn.dataset.druh,rek=druh==="dvere"?"1":"",max=druh==="dvere"?2560:1800,hot=0,chyby=[];'
     . 'document.querySelectorAll(".pfBtn").forEach(function(b){b.disabled=true});'
     . 'function dalsi(i){if(i>=fs.length){if(hot){st.textContent="Uloženo "+hot+(chyby.length?", chyby: "+chyby.join("; "):"")+".";setTimeout(function(){location.href="predani.php?t="+T+"&foto="+Date.now()+"#foto-predani"},500)}else{st.textContent="Nepodařilo se: "+chyby.join("; ");document.querySelectorAll(".pfBtn").forEach(function(b){b.disabled=false})}return}'
     . 'st.textContent="Ukládám fotku "+(i+1)+" z "+fs.length+"…";'
