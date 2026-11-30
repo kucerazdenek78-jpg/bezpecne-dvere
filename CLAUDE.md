@@ -147,3 +147,11 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Cena 9 799 Kč s DPH, montáž zdarma, barvy grafitová / bílá (rozhodnutí Zdeňka; cenu odvodil z Alzy). Jen u PREMIUM 60.
 - Formuláře: `MODELS.premium60.smart` + `smartHint` v `poptavka-dvere.js` a `poptavka-dvere-nova.js` (blok `#pqSmartBlock` v poptavka-dvere, objednavka-dvere, poptavka-nova, objednavka-nova, nabidka-vyber), pole `tedee` v datech; „Bez chytrého zámku“ nepřidává řádek. Web: `tedee.html` (cena + odkaz na poptávku), řádek výhod v `dvere-do-bytu.html` a `index.html`.
 - Papírové předlohy `prodejce/objednavka-*.pdf` a ceník prodejce na NAS (`cenik.php`) tedee zatím nemají.
+
+## Záloha hotově na prodejně a kopie účetní (od 30. 11. 2026)
+- Případ 96/2026: záloha se zapsala jako „přijatá hotově“ tlačítkem v kartotéce hned po odeslání objednávky (Kučerová), ačkoli zákazník měl teprve zaplatit; formulář objednávky navíc hotovost neuměl (vždy účet + QR).
+- Web: volba `zaloha_platba` (prevod / hotove) v objednavka-nova, objednavka-vice (nabidka.js) a v poptávkách (poptavka-dvere, poptavka-nova; přenáší se odkazem do objednávky). U „hotove“ PDF i e-mail bez účtu a QR: „hotově na prodejně Bezpečné dveře, Obchodní 36, Most“ + `BDPlatba.podminkaHotove()` (platba/platba.js). Volba NEZAPISUJE zálohu jako přijatou.
+- NAS: `lib/zamek.php` → `zamek_zaloha_skript` (tlačítka „Peníze jsem převzal(a) hotově“ / „Platba přišla na účet (převod)“, potvrzovací dotaz, Enter neodešle, info jak zákazník platí); `lib/akceptace.php` text podle způsobu platby.
+- NAS: `lib/zaloha-ucetni.php` (zapojeno z `uu_obsluz` v `lib/uprav-udaje.php`, protože kartoteka.php se nepřepisuje): po ruční evidenci zálohy e-mail s XML pro POHODU (`pp_platba_zaloha(..., $jak)`), po „Zrušit evidenci“ upozornění `pp_zaloha_zrusena`. `pp_interni()` přidává do kopie účetní (`uc_nastaveni` email, kucerovadn@kksystem.cz) – platí i pro zálohy spárované z banky a prodloužení záruky.
+- Zálohy: `/docker/formulare/zaloha-20261130-hotove/` a `lib/*.bak-pred-hotove-20261130`.
+- Neřešeno: e-mail zákazníkovi „Potvrzení přijaté zálohy“ v kartoteka.php píše „připsané“ i u hotovosti; ruční „převodem“ + pozdější spárování z banky může poslat XML dvakrát.
