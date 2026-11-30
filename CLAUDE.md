@@ -155,3 +155,9 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - NAS: `lib/zaloha-ucetni.php` (zapojeno z `uu_obsluz` v `lib/uprav-udaje.php`, protože kartoteka.php se nepřepisuje): po ruční evidenci zálohy e-mail s XML pro POHODU (`pp_platba_zaloha(..., $jak)`), po „Zrušit evidenci“ upozornění `pp_zaloha_zrusena`. `pp_interni()` přidává do kopie účetní (`uc_nastaveni` email, kucerovadn@kksystem.cz) – platí i pro zálohy spárované z banky a prodloužení záruky.
 - Zálohy: `/docker/formulare/zaloha-20261130-hotove/` a `lib/*.bak-pred-hotove-20261130`.
 - Neřešeno: e-mail zákazníkovi „Potvrzení přijaté zálohy“ v kartoteka.php píše „připsané“ i u hotovosti; ruční „převodem“ + pozdější spárování z banky může poslat XML dvakrát.
+
+## Fotky z předání dveří (od 30. 11. 2026)
+- Na stránce dveří `predani.php` (QR z předávacího listu) je box „📷 Fotky z předání“: 1. štítek s QR kódem (výrobní číslo), 2. hotové dveře + zaškrtávátko souhlasu zákazníka s reklamou. Po podpisu na displeji (`predani-podpis.php`) vede na box tlačítko „📷 Teď vyfotit štítek s QR kódem a dveře“.
+- NAS: `lib/predani-foto.php` (box `pf_box`, vkládá ho `pf_hook()` z `lib/menu.php` přes ob_start – predani.php se nepřepisuje), nahrávání `predani-foto-nahraj.php` (jde i u zamčené objednávky, zápis do historie), fotky v `$DATA/fotky/<id>/` jako ostatní fotky záznamu, popisky `predani-fotky.json` (druh stitek/dvere, reklama, cas, kdo).
+- Přehled pro reklamu: `fotky-reklama.php` (⚙️ Správa → 📷 Fotky dveří (reklama)); výchozí jen fotky se souhlasem.
+- Neřešeno: v okně Fotky v kartotéce se u fotek z předání neukazuje popisek (lib/foto.php beze změny).

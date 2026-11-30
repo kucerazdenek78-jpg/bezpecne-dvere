@@ -3,6 +3,7 @@
 // - Na papíře (tisk): list se vytiskne předem, podepíše se u zákazníka a předání se potvrdí až načtením QR kódu (predani.php).
 // - Na displeji (online předání, od 30. 10. 2026): technik u zákazníka vyplní datum a případné výhrady, zákazník (a montážník) se podepíše
 //   prstem na displeji, předání se HNED zapíše (datum, záruka, odpis ze skladu, poděkování) a podepsaný list se uloží a pošle zákazníkovi.
+// 30. 11. 2026: po podpisu na displeji tlačítko „📷 Teď vyfotit štítek s QR kódem a dveře“ (box na predani.php, lib/predani-foto.php).
 // PDF se sestaví v prohlížeči z předlohy na webu (PoptavkaPDF.buildHandover), uloží se na NAS (/data/predani).
 // Stejná ochrana jako predani.php (Cloudflare Access + heslo).
 require __DIR__ . '/lib/start.php';
@@ -185,6 +186,7 @@ a.btn{display:block;text-align:center;background:#1d8a4a;color:#fff;border-radiu
         $('#formular').hidden = true; v.hidden = false;
         v.innerHTML = hlava + '<div class="box">' + m +
           '<a class="btn" href="' + url + '" target="_blank">' + (papir ? '🖨 Zobrazit a vytisknout list (PDF)' : '📄 Zobrazit podepsaný list (PDF)') + '</a><a class="btn sec" href="' + url + '" download="predavaci-list-' + (window.__D.obj_cislo || '') + '.pdf">⬇ Stáhnout PDF</a>' +
+          (papir ? '' : '<a class="btn" style="background:#1d6fb8;font-size:18px;padding:16px" href="predani.php?t=' + encodeURIComponent(window.__T) + '#foto-predani">📷 Teď vyfotit štítek s QR kódem a dveře</a>') +
           '<a class="btn sec" href="predani.php?t=' + encodeURIComponent(window.__T) + '">Na stránku dveří</a></div>';
         window.scrollTo(0, 0);
       });
