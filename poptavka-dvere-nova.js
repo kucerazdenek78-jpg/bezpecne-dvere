@@ -51,7 +51,7 @@
     },
     extreme54: {
       name: 'EXTREME 54', spec: 'RC3 · EI 30 · 40 dB', tag: 'Výhodná cena',
-      img: 'poptavka-imgs/extreme54.jpg', price: 31890, regular: 32890,
+      img: 'poptavka-imgs/extreme54.jpg', price: 32890, regular: 0,
       baseWarranty: '2 roky + až 12 měsíců bonus (registrace a recenze v aplikaci Moje dveře, při pravidelné údržbě)',
       shades: [
         ['Ořech natura', C + 'extreme50/extreme-rc3-orech-naturalny.png.tn.jpg', 1],
