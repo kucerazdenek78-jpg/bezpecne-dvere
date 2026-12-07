@@ -145,7 +145,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 
 ## Chytrý zámek tedee PRO k PREMIUM 60 (od 29. 11. 2026)
 - Cena 9 799 Kč s DPH, montáž zdarma, barvy stříbrná / černá (rozhodnutí Zdeňka 7. 12. 2026, dříve grafitová / bílá; cenu odvodil z Alzy). Jen u PREMIUM 60.
-- Dodává se **bez routeru (tedee Bridge)**: funguje jen lokálně přes Bluetooth; připojení k internetu jako službu nenabízíme, je na zákazníkovi (Zdeněk 7. 12. 2026). Text je ve `smartHint`, na `tedee.html` a v dodatku (NAS `lib/dodatek.php`). Protokoly (Matter/Thread apod.) neuvádět – tedee.com je uvádí jen u GO/GO2, u PRO neověřeno.
+- Dodává se **bez routeru (tedee Bridge)**: funguje jen lokálně přes Bluetooth; připojení k internetu jako službu nenabízíme, je na zákazníkovi (Zdeněk 7. 12. 2026). Text je ve `smartHint`, na `tedee.html` a v dodatku (NAS `lib/dodatek.php`). Doplněno (Zdeněk 7. 12.): bez Bridge jde PRO přidat do Apple Home (HomeKit) přes Bluetooth, na dálku s Apple TV/HomePodem/iPadem jako centrem (tedee.com/knowledge-base/apple-home, PRO prodávané od 9/2021), a do Home Assistantu přes integraci HomeKit Device po Bluetooth (integrace „Tedee“ v HA Bridge potřebuje). Matter/Thread neuvádět – tedee.com ho uvádí jen u GO/GO2.
 - Formuláře: `MODELS.premium60.smart` + `smartHint` v `poptavka-dvere.js` a `poptavka-dvere-nova.js` (blok `#pqSmartBlock` v poptavka-dvere, objednavka-dvere, poptavka-nova, objednavka-nova, nabidka-vyber), pole `tedee` v datech; „Bez chytrého zámku“ nepřidává řádek. Web: `tedee.html` (cena + odkaz na poptávku), řádek výhod v `dvere-do-bytu.html` a `index.html`.
 - Papírové předlohy `prodejce/objednavka-*.pdf` a ceník prodejce na NAS (`cenik.php`) tedee zatím nemají.
 

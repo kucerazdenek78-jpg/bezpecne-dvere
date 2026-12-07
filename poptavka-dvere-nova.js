@@ -46,7 +46,7 @@
       widthHint: 'Standardní šířka je 80 cm. Šířku 90 cm s vámi ověříme.',
       warranty: [['Základní záruka 2 roky', 0]],
       smart: [['Bez chytrého zámku', 0], ['tedee PRO – stříbrná', 9799], ['tedee PRO – černá', 9799]],
-      smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby. Zámek funguje lokálně přes Bluetooth v telefonu; router (tedee Bridge) pro ovládání na dálku přes internet není součástí dodávky a připojení k internetu nenabízíme, je na zákazníkovi.',
+      smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby. Dodává se bez routeru (tedee Bridge), funguje lokálně přes Bluetooth v telefonu. Bez Bridge jde přidat i do Apple Home (HomeKit) – s Apple TV, HomePodem nebo iPadem v dosahu zámku ho ovládáte i na dálku – a napojit na Home Assistant přes Bluetooth. Připojení k internetu jako službu nenabízíme, nastavení je na zákazníkovi.',
       included: 'Nová zárubeň a práh v dekoru dveří, kování, 5 klíčů s kartou, kukátko, montáž na klíč, odvoz starých dveří a hrubý úklid.'
     },
     extreme54: {
