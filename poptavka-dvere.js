@@ -45,7 +45,7 @@
       widths: [['80'], ['90'], ['Nevím']],
       widthHint: 'Standardní šířka je 80 cm. Šířku 90 cm s vámi ověříme.',
       warranty: [['Základní záruka 2 roky', 0]],
-      smart: [['Bez chytrého zámku', 0], ['tedee PRO – grafitová', 9799], ['tedee PRO – bílá', 9799]],
+      smart: [['Bez chytrého zámku', 0], ['tedee PRO – stříbrná', 9799], ['tedee PRO – černá', 9799]],
       smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby.',
       included: 'Nová zárubeň a práh v dekoru dveří, kování, 5 klíčů s kartou, kukátko, montáž na klíč, odvoz starých dveří a hrubý úklid.'
     },

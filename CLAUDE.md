@@ -144,7 +144,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Ověřeno 24. 11. v přihlášeném Chromu Zdeňka: konfigurace Rotterdam (26 voleb) se z čisté stránky načetla za 9 s, výběr i cena (36 974 Kč) shodné s ručním zadáním; nic se v TRALu neuložilo. **Neověřeno:** celá cesta z opravdové objednávky (žádná s uloženou konfigurací zatím není; i to, že otisk `#hash` přežije převod nabídka → objednávka), stránka `erkado-do-tralu.php` naživo za přihlášením, světlíky a madla.
 
 ## Chytrý zámek tedee PRO k PREMIUM 60 (od 29. 11. 2026)
-- Cena 9 799 Kč s DPH, montáž zdarma, barvy grafitová / bílá (rozhodnutí Zdeňka; cenu odvodil z Alzy). Jen u PREMIUM 60.
+- Cena 9 799 Kč s DPH, montáž zdarma, barvy stříbrná / černá (rozhodnutí Zdeňka 7. 12. 2026, dříve grafitová / bílá; cenu odvodil z Alzy). Jen u PREMIUM 60.
 - Formuláře: `MODELS.premium60.smart` + `smartHint` v `poptavka-dvere.js` a `poptavka-dvere-nova.js` (blok `#pqSmartBlock` v poptavka-dvere, objednavka-dvere, poptavka-nova, objednavka-nova, nabidka-vyber), pole `tedee` v datech; „Bez chytrého zámku“ nepřidává řádek. Web: `tedee.html` (cena + odkaz na poptávku), řádek výhod v `dvere-do-bytu.html` a `index.html`.
 - Papírové předlohy `prodejce/objednavka-*.pdf` a ceník prodejce na NAS (`cenik.php`) tedee zatím nemají.
 
