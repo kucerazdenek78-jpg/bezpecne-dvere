@@ -4,10 +4,11 @@
 //   sv_obj_hook()    – na detailu objednávky (kartoteka.php?id=) box s kusy vydanými k ní z volného skladu
 //   sv_shoda_json()  – sklad-volne.php?shoda=1&model=&odstin=&otevirani=&sire=&kovani= → JSON, co z volného skladu sedí na konfiguraci
 //   sv_formular_hook() – při tvorbě nabídky / objednávky upozornění „máme skladem na centrále“ (podle vyplněné konfigurace)
-// Tabulka sklad_volne: jeden řádek = jeden kus. druh: dvere / zarubne / kovani / zamek / jine; stav: skladem / vydano / odepsano.
-// Zárubeň přidaná ke dveřím má sada = id dveří (vydává se s nimi). zapsano_obj = 1 → při vydání se u objednávky zapsalo sklad_stav='vyzvednuto'.
+// Tabulka sklad_volne: jeden řádek = jeden kus. druh: dvere / zarubne / prah / kovani / zamek / jine (práh od 11. 12. 2026 večer); stav: skladem / vydano / odepsano.
+// Od 11. 12. 2026 večer se každý díl přijímá zvlášť (křídlo, zárubeň, práh, kování – každý má svůj štítek) a do sestavy se páruje až při vydání:
+//   zárubeň, práh a kování vydané spolu s dveřmi mají sada = id dveří (vrací se s nimi). Dřív přidaná zárubeň „se zárubní“ má sada už od příjmu. zapsano_obj = 1 → při vydání se u objednávky zapsalo sklad_stav='vyzvednuto'.
 
-const SV_DRUHY = ['dvere' => ['🚪', 'Dveře'], 'zarubne' => ['🔲', 'Zárubeň'], 'kovani' => ['🔩', 'Kování'], 'zamek' => ['🔐', 'Zámek / vložka'], 'jine' => ['📦', 'Jiné']];
+const SV_DRUHY = ['dvere' => ['🚪', 'Dveře'], 'zarubne' => ['🔲', 'Zárubeň'], 'prah' => ['➖', 'Práh'], 'kovani' => ['🔩', 'Kování'], 'zamek' => ['🔐', 'Zámek / vložka'], 'jine' => ['📦', 'Jiné']];
 
 function sv_init(PDO $pdo): void {
   static $hotovo = false; if ($hotovo) return; $hotovo = true;
@@ -24,6 +25,7 @@ function sv_popis(?array $r, bool $sDruhem = true): string {
   $d = $r['druh'];
   if ($d === 'dvere') $t = trim(implode(' · ', array_filter([$r['model'], $r['dekor'], trim(ucfirst($r['strana']) . ' ' . $r['smer']), $r['sirka'] !== '' ? $r['sirka'] . ' cm' : ''])));
   elseif ($d === 'zarubne') $t = trim(implode(' · ', array_filter([$r['dekor'], ($r['strana'] === 'levé' ? 'levá' : ($r['strana'] === 'pravé' ? 'pravá' : '')), $r['sirka'] !== '' ? $r['sirka'] . ' cm' : '', $r['model'] !== '' ? 'k ' . $r['model'] : ''])));
+  elseif ($d === 'prah') $t = trim(implode(' · ', array_filter([$r['dekor'], $r['sirka'] !== '' ? $r['sirka'] . ' cm' : '', $r['model'] !== '' ? 'k ' . $r['model'] : ''])));
   else $t = trim(implode(' · ', array_filter([$r['popis'], $r['model'], $r['dekor']])));
   return $sDruhem ? (SV_DRUHY[$d][1] ?? $d) . ' ' . $t : $t;
 }
@@ -119,9 +121,9 @@ function sv_vloz_box(string $html, string $kam = 'afterbegin', string $selektor 
 function sv_sklad_hook(): void {
   $pdo = db(); sv_init($pdo);
   $skladem = $pdo->query("SELECT * FROM sklad_volne WHERE stav='skladem'")->fetchAll(PDO::FETCH_ASSOC);
-  $poc = ['dvere' => 0, 'zarubne' => 0, 'kovani' => 0, 'zamek' => 0, 'jine' => 0]; foreach ($skladem as $r) $poc[$r['druh']] = ($poc[$r['druh']] ?? 0) + 1;
+  $poc = ['dvere' => 0, 'zarubne' => 0, 'prah' => 0, 'kovani' => 0, 'zamek' => 0, 'jine' => 0]; foreach ($skladem as $r) $poc[$r['druh']] = ($poc[$r['druh']] ?? 0) + 1;
   $shody = sv_shody($pdo, $skladem, sv_otevrene_objednavky($pdo));
-  $txt = $skladem ? $poc['dvere'] . ' dveří · ' . $poc['zarubne'] . ' zárubní · ' . $poc['kovani'] . ' kování · ' . $poc['zamek'] . ' zámků' . ($poc['jine'] ? ' · ' . $poc['jine'] . ' jiné' : '') : 'zatím prázdný';
+  $txt = $skladem ? $poc['dvere'] . ' dveří · ' . $poc['zarubne'] . ' zárubní · ' . $poc['prah'] . ' prahů · ' . $poc['kovani'] . ' kování · ' . $poc['zamek'] . ' zámků' . ($poc['jine'] ? ' · ' . $poc['jine'] . ' jiné' : '') : 'zatím prázdný';
   $html = '<div class="box nop" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-left:5px solid #0f766e"><a class="btn" style="background:#0f766e" href="sklad-volne.php">🏬 Volný sklad na centrále</a>'
     . '<span>' . htmlspecialchars($txt, ENT_QUOTES, 'UTF-8') . '</span>'
     . ($shody ? '<a href="sklad-volne.php" style="font-weight:600;color:#14653a">💡 ' . count($shody) . ' ' . (count($shody) === 1 ? 'objednávku' : (count($shody) < 5 ? 'objednávky' : 'objednávek')) . ' jde vzít ze skladu</a>' : '')

@@ -8,6 +8,11 @@
 // 11. 12. 2026 (odpoledne, Zdeněk): na sklad se bere jen PREMIUM 60 od KV Doors → model napevno, dekor jako dlaždice s obrázky (jen odstíny PREMIUM 60),
 //   šířka 80/90 tlačítky, kování 3 varianty PREMIUM 60 (datalist v mobilu nešel vybrat). „📸 Vyfotit štítek“ = stejné čtení jako v sklad-kody.php
 //   (klíč a denní limit Pomocníka, lib/pomocnik.php, záznam pomocnik_log druh 'stitek') → předvyplní druh, dekor, stranu a šířku; kód ze štítku jde do poznámky.
+// 11. 12. 2026 (večer, Zdeněk): každý díl se na sklad načítá ZVLÁŠŤ se svým štítkem – křídlo (dvere), zárubeň, PRÁH (nový druh, vždy v barvě křídla)
+//   a kování. Sestava se páruje až při VYDÁNÍ dveří: zárubeň (stejný dekor, strana, šířka) a práh (stejný dekor, šířka) se nabízí jen ty, které sedí,
+//   a server smíšenou sestavu (např. dub + antracit) nepustí. Volně se kombinuje jen kování (černé / stříbrné zaoblené / stříbrné hranaté).
+//   Díly vydané s dveřmi mají sada = id dveří a „Vrátit na sklad“ dveří vrátí i je. Kusy skladem jde UPRAVIT (✏️): dekor, strana, šířka, kování, popis,
+//   poznámka; upraveno / upravil = kdo naposledy upravil. Přidávání „se zárubní“ při příjmu zrušeno (zárubeň má vlastní štítek).
 require __DIR__ . '/lib/start.php';
 if (pres_tunel()) {
   $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
@@ -19,6 +24,11 @@ if (!($UZ = uziv_overit($u, $pw))) { header('WWW-Authenticate: Basic realm="Kart
 header('X-Robots-Tag: noindex'); header('Cache-Control: no-store');
 $pdo = db(); require_once __DIR__ . '/lib/stav.php'; require_once __DIR__ . '/lib/sklad-volne.php';
 sv_init($pdo);
+try {   // kdo kus naposledy upravil (přidáno 11. 12. 2026)
+  $cols = array_column($pdo->query('PRAGMA table_info(sklad_volne)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+  if (!in_array('upraveno', $cols, true)) $pdo->exec('ALTER TABLE sklad_volne ADD COLUMN upraveno TEXT');
+  if (!in_array('upravil', $cols, true)) $pdo->exec('ALTER TABLE sklad_volne ADD COLUMN upravil TEXT');
+} catch (Throwable $__e) {}
 $e = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 $kdo = uziv_jmeno() ?: (string)($UZ['login'] ?? '');
 // PREMIUM 60 (KV Doors) – jediný model na volném skladu; odstíny a kování podle formuláře objednávky (poptavka-dvere-nova.js, MODELS.premium60)
@@ -42,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pokyn = "Na fotce je štítek dílu bezpečnostních dveří od dodavatele (např. GERDA / DOORS CZ / KV Doors). Fotka může být otočená. Přečti ho a vrať POUZE JSON objekt s klíči:\n"
       . "hlavni_kod: největší vytištěný kód (např. TZ16600C06),\nkod_produktu: řádek s kódem produktu přesně znak po znaku (např. DTPMGW000.LAFRBFRB.A0.0K.000000000),\n"
       . "cislo_carovy_kod: číslo vytištěné u čárového kódu,\npopis: řádek s popisem produktu doslova,\n"
-      . "druh: dvere (Door leaf, skrzydło), zarubne (frame, ościeżnica, zárubeň), kovani (hardware, okucia, kování), zamek (lock, cylinder, wkładka, vložka) nebo jine,\n"
+      . "druh: dvere (Door leaf, skrzydło), zarubne (frame, ościeżnica, zárubeň), prah (threshold, sill, próg, práh), kovani (hardware, okucia, kování), zamek (lock, cylinder, wkładka, vložka) nebo jine,\n"
       . "model: např. PREMIUM 60,\nstrana: L (Left, Lewe, levé), P (Right, Prawe, pravé) nebo prázdné,\nsirka: šířka v cm jen číslo (80C = 80),\n"
       . "barva_original: barva přesně jak je na štítku,\nbarva: odpovídající název z tohoto seznamu našich barev, jen když je překlad jednoznačný (Brazilian walnut / walnut / orzech = Ořech, oak / dąb = Dub), jinak prázdné: " . implode(', ', array_keys(SV_DEKORY)) . ",\n"
       . "poznamka: co nešlo přečíst.\nNic si nedomýšlej: co nejde přečíst, nech prázdné.";
@@ -77,35 +87,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $r = ['druh' => $druh, 'model' => $t('model'), 'dekor' => $t('dekor'), 'strana' => $strana, 'smer' => $smer,
       'sirka' => preg_replace('/[^0-9]/', '', $t('sirka', 10)), 'popis' => $t('popis', 200), 'poznamka' => $t('poznamka', 500)];
     if ($druh === 'kovani') $r['popis'] = in_array($_POST['kovani'] ?? '', SV_KOVANI, true) ? $_POST['kovani'] : $r['popis'];
-    if ($druh === 'dvere' || $druh === 'zarubne') { $r['popis'] = ''; $r['model'] = SV_MODEL; if (!isset(SV_DEKORY[$r['dekor']])) $r['dekor'] = ''; if (!in_array($r['sirka'], ['80', '90'], true)) $r['sirka'] = ''; if ($druh === 'zarubne') $r['smer'] = ''; }
+    if ($druh === 'prah') { $r['popis'] = ''; $r['model'] = SV_MODEL; $r['strana'] = ''; $r['smer'] = ''; if (!isset(SV_DEKORY[$r['dekor']])) $r['dekor'] = ''; if (!in_array($r['sirka'], ['80', '90'], true)) $r['sirka'] = ''; }
+    elseif ($druh === 'dvere' || $druh === 'zarubne') { $r['popis'] = ''; $r['model'] = SV_MODEL; if (!isset(SV_DEKORY[$r['dekor']])) $r['dekor'] = ''; if (!in_array($r['sirka'], ['80', '90'], true)) $r['sirka'] = ''; if ($druh === 'zarubne') $r['smer'] = ''; }
     else { $r['dekor'] = $druh === 'jine' ? $r['dekor'] : ''; $r['strana'] = ''; $r['smer'] = ''; $r['sirka'] = ''; if ($druh !== 'jine') $r['model'] = ''; }
     if ($druh === 'dvere' && ($r['dekor'] === '' || $strana === '' || $r['sirka'] === '')) { header('Location: sklad-volne.php?chyba=dvere'); exit; }
     if ($druh === 'zarubne' && ($r['dekor'] === '' || $strana === '' || $r['sirka'] === '')) { header('Location: sklad-volne.php?chyba=zarubne'); exit; }
+    if ($druh === 'prah' && ($r['dekor'] === '' || $r['sirka'] === '')) { header('Location: sklad-volne.php?chyba=prah'); exit; }
     if (in_array($druh, ['kovani', 'zamek', 'jine'], true) && $r['popis'] === '') { header('Location: sklad-volne.php?chyba=popis'); exit; }
-    $sZar = $druh === 'dvere' && !empty($_POST['se_zarubni']);
     $ins = $pdo->prepare('INSERT INTO sklad_volne (druh, model, dekor, strana, smer, sirka, popis, poznamka, sada, stav, pridano, pridal) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
     $ted = date('Y-m-d H:i:s'); $n = 0;
     $pdo->beginTransaction();
     for ($i = 0; $i < $pocet; $i++) {
       $ins->execute([$druh, $r['model'], $r['dekor'], $r['strana'], $r['smer'], $r['sirka'], $r['popis'], $r['poznamka'], null, 'skladem', $ted, $kdo]); $n++;
-      if ($sZar) { $did = (int)$pdo->lastInsertId(); $ins->execute(['zarubne', $r['model'], $r['dekor'], $r['strana'], '', $r['sirka'], '', $r['poznamka'], $did, 'skladem', $ted, $kdo]); }
     }
     $pdo->commit();
-    header('Location: sklad-volne.php?pridano=' . $n . '&druh=' . $druh . ($sZar ? '&zar=1' : '')); exit;
+    header('Location: sklad-volne.php?pridano=' . $n . '&druh=' . $druh); exit;
   }
   $id = (int)($_POST['id'] ?? 0);
   $st = $pdo->prepare('SELECT * FROM sklad_volne WHERE id=?'); $st->execute([$id]); $kus = $st->fetch(PDO::FETCH_ASSOC);
   if (!$kus) { header('Location: sklad-volne.php?chyba=kus'); exit; }
-  $zarKus = null;   // zárubeň navázaná na dveře (jde s nimi)
-  if ($kus['druh'] === 'dvere') { $q = $pdo->prepare("SELECT * FROM sklad_volne WHERE sada=? AND druh='zarubne' AND stav=? ORDER BY id LIMIT 1"); $q->execute([$id, $kus['stav']]); $zarKus = $q->fetch(PDO::FETCH_ASSOC) ?: null; }
+  // díly sestavy (zárubeň, práh, kování) dřív vydané s těmito dveřmi
+  if ($akce === 'upravit' && $kus['stav'] === 'skladem') {
+    $ted = date('Y-m-d H:i:s'); $pozn = $t('poznamka', 500); $druh = $kus['druh'];
+    if ($druh === 'dvere' || $druh === 'zarubne' || $druh === 'prah') {
+      $dekor = $t('dekor'); $strana = $druh === 'prah' ? '' : (string)($_POST['strana'] ?? ''); $sirka = (string)($_POST['sirka'] ?? '');
+      if (!isset(SV_DEKORY[$dekor]) || ($druh !== 'prah' && !in_array($strana, ['levé', 'pravé'], true)) || !in_array($sirka, ['80', '90'], true)) { header('Location: sklad-volne.php?chyba=' . $druh . '#kus' . $id); exit; }
+      $smer = $druh === 'dvere' ? (in_array($_POST['smer'] ?? '', ['dovnitř', 'ven'], true) ? $_POST['smer'] : $kus['smer']) : '';
+      $pdo->prepare('UPDATE sklad_volne SET model=?, dekor=?, strana=?, smer=?, sirka=?, poznamka=?, upraveno=?, upravil=? WHERE id=?')->execute([SV_MODEL, $dekor, $strana, $smer, $sirka, $pozn, $ted, $kdo, $id]);
+    } elseif ($druh === 'kovani') {
+      $kv = (string)($_POST['kovani'] ?? ''); if (!in_array($kv, SV_KOVANI, true)) { header('Location: sklad-volne.php?chyba=kovani#kus' . $id); exit; }
+      $pdo->prepare('UPDATE sklad_volne SET popis=?, poznamka=?, upraveno=?, upravil=? WHERE id=?')->execute([$kv, $pozn, $ted, $kdo, $id]);
+    } else {
+      $po = $t('popis', 200); if ($po === '') { header('Location: sklad-volne.php?chyba=popis#kus' . $id); exit; }
+      $pdo->prepare('UPDATE sklad_volne SET popis=?, poznamka=?, upraveno=?, upravil=? WHERE id=?')->execute([$po, $pozn, $ted, $kdo, $id]);
+    }
+    header('Location: sklad-volne.php?upraveno=' . $id . '#kus' . $id); exit;
+  }
   if ($akce === 'vydat' && $kus['stav'] === 'skladem') {
     $zid = (int)($_POST['zadost_id'] ?? 0);
     $q = $pdo->prepare("SELECT id, cislo, sklad_stav, data_json FROM zadosti WHERE id=? AND typ='objednavka_interni'"); $q->execute([$zid]); $obj = $q->fetch(PDO::FETCH_ASSOC);
     if (!$obj) { header('Location: sklad-volne.php?chyba=obj'); exit; }
     $zapsat = $kus['druh'] === 'dvere' && !empty($_POST['zapsat']) && (string)($obj['sklad_stav'] ?? '') === '' ? 1 : 0;
-    $ids = [$id]; if ($zarKus && !empty($_POST['i_zarubne'])) $ids[] = (int)$zarKus['id'];
+    $ids = [$id]; $dily = [];   // díly sestavy vydané spolu s dveřmi: zárubeň a práh musí sedět barvou (a stranou / šířkou), kování libovolné
+    if ($kus['druh'] === 'dvere') {
+      $q = $pdo->prepare("SELECT * FROM sklad_volne WHERE id=? AND druh=? AND stav='skladem'");
+      foreach (['zarubne' => 'zarubne_id', 'prah' => 'prah_id', 'kovani' => 'kovani_id'] as $dr => $pole) {
+        $kk = (int)($_POST[$pole] ?? 0); if ($kk <= 0) continue;
+        $q->execute([$kk, $dr]); $d = $q->fetch(PDO::FETCH_ASSOC);
+        if (!$d) { header('Location: sklad-volne.php?chyba=sestava&vydat=' . $id . '#kus' . $id); exit; }
+        if ($dr !== 'kovani' && (sv_norm($d['dekor']) !== sv_norm($kus['dekor']) || ($d['sirka'] !== '' && $kus['sirka'] !== '' && $d['sirka'] !== $kus['sirka']) || ($dr === 'zarubne' && $d['strana'] !== $kus['strana']))) {
+          header('Location: sklad-volne.php?chyba=sestava&vydat=' . $id . '#kus' . $id); exit;   // smíšená sestava (jiná barva / strana / šířka) – nepustit
+        }
+        $ids[] = $kk; $dily[] = $kk;
+      }
+    }
     $up = $pdo->prepare("UPDATE sklad_volne SET stav='vydano', zadost_id=?, vydano=?, vydal=?, zapsano_obj=?, pozn_vydani=? WHERE id=? AND stav='skladem'");
     foreach ($ids as $k => $i) $up->execute([$zid, date('Y-m-d H:i:s'), $kdo, $k === 0 ? $zapsat : 0, $t('pozn_vydani', 300), $i]);
+    if ($dily) { $sq = $pdo->prepare('UPDATE sklad_volne SET sada=? WHERE id=?'); foreach ($dily as $kk) $sq->execute([$id, $kk]); }
     if ($zapsat) { $pdo->prepare("UPDATE zadosti SET sklad_stav='vyzvednuto' WHERE id=? AND (sklad_stav IS NULL OR sklad_stav='')")->execute([$zid]); bd_stavy_sync($pdo, true); }
     $popisy = []; foreach ($ids as $i) { $q = $pdo->prepare('SELECT * FROM sklad_volne WHERE id=?'); $q->execute([$i]); $popisy[] = sv_popis($q->fetch(PDO::FETCH_ASSOC)); }
     sv_hist($pdo, $zid, 'vydáno z volného skladu (centrála)', implode(' + ', $popisy) . ($zapsat ? ' · dveře zapsány jako skladem u nás' : '') . ' [' . $kdo . ']');
@@ -113,14 +151,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: sklad-volne.php?vydano=' . count($ids) . '&obj=' . rawurlencode((string)($d['obj_cislo'] ?? $obj['cislo']))); exit;
   }
   if ($akce === 'vratit' && $kus['stav'] !== 'skladem') {
-    $ids = [$id]; if ($zarKus && (int)$zarKus['zadost_id'] === (int)$kus['zadost_id']) $ids[] = (int)$zarKus['id'];
+    $ids = [$id];
+    if ($kus['druh'] === 'dvere' && $kus['stav'] === 'vydano') {   // díly sestavy vydané spolu s dveřmi jdou zpátky s nimi
+      $q = $pdo->prepare("SELECT id FROM sklad_volne WHERE sada=? AND druh IN ('zarubne','prah','kovani') AND stav='vydano' AND zadost_id=?"); $q->execute([$id, (int)$kus['zadost_id']]);
+      foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $kk) $ids[] = (int)$kk;
+    }
     if ($kus['stav'] === 'vydano' && (int)$kus['zapsano_obj'] === 1 && (int)$kus['zadost_id'] > 0) {   // zápis „skladem u nás“ u objednávky vrátit
       $pdo->prepare("UPDATE zadosti SET sklad_stav=NULL WHERE id=? AND sklad_stav='vyzvednuto' AND (sklad_davka IS NULL OR sklad_davka=0)")->execute([(int)$kus['zadost_id']]);
       bd_stavy_sync($pdo, true);
     }
     if ($kus['stav'] === 'vydano' && (int)$kus['zadost_id'] > 0) sv_hist($pdo, (int)$kus['zadost_id'], 'vráceno na volný sklad (centrála)', sv_popis($kus) . ' [' . $kdo . ']');
-    $up = $pdo->prepare("UPDATE sklad_volne SET stav='skladem', zadost_id=NULL, vydano=NULL, vydal=NULL, zapsano_obj=0, pozn_vydani=NULL WHERE id=?");
+    $up = $pdo->prepare("UPDATE sklad_volne SET stav='skladem', zadost_id=NULL, vydano=NULL, vydal=NULL, zapsano_obj=0, pozn_vydani=NULL, sada=NULL WHERE id=?");
     foreach ($ids as $i) $up->execute([$i]);
+
     header('Location: sklad-volne.php?vraceno=' . count($ids)); exit;
   }
   if ($akce === 'odepsat' && $kus['stav'] === 'skladem') {
@@ -130,8 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if ($akce === 'smazat' && $kus['stav'] === 'skladem') {   // zadáno omylem – jen admin
     uziv_jen_admin('Smazat kus ze skladu smí jen administrátor. Použij „Odepsat“.');
     $pdo->prepare("DELETE FROM sklad_volne WHERE id=? AND stav='skladem'")->execute([$id]);
-    if ($zarKus && !empty($_POST['i_zarubne'])) $pdo->prepare("DELETE FROM sklad_volne WHERE id=? AND stav='skladem'")->execute([(int)$zarKus['id']]);
-    else $pdo->prepare("UPDATE sklad_volne SET sada=NULL WHERE sada=?")->execute([$id]);
+    $pdo->prepare("UPDATE sklad_volne SET sada=NULL WHERE sada=?")->execute([$id]);
     header('Location: sklad-volne.php?smazano=1'); exit;
   }
   header('Location: sklad-volne.php'); exit;
@@ -149,8 +191,15 @@ $zamkyTxt = []; foreach ($pdo->query("SELECT DISTINCT popis FROM sklad_volne WHE
 
 // souhrn skladem
 $souhrn = []; foreach ($skladem as $r) { $k = $r['druh'] . '|' . sv_popis($r, false); $souhrn[$k] = ($souhrn[$k] ?? ['druh' => $r['druh'], 'popis' => sv_popis($r, false), 'n' => 0]); $souhrn[$k]['n']++; }
-$poc = ['dvere' => 0, 'zarubne' => 0, 'kovani' => 0, 'zamek' => 0, 'jine' => 0]; foreach ($skladem as $r) $poc[$r['druh']]++;
+$poc = ['dvere' => 0, 'zarubne' => 0, 'prah' => 0, 'kovani' => 0, 'zamek' => 0, 'jine' => 0]; foreach ($skladem as $r) $poc[$r['druh']]++;
 $admin = uziv_admin();
+$pasuje = function (array $dv, array $x): bool {   // díl (zárubeň / práh) do sestavy k dveřím: stejná barva, šířka a u zárubně strana
+  if (sv_norm($x['dekor']) !== sv_norm($dv['dekor'])) return false;
+  if ($x['sirka'] !== '' && $dv['sirka'] !== '' && $x['sirka'] !== $dv['sirka']) return false;
+  return $x['druh'] !== 'zarubne' || $x['strana'] === $dv['strana'];
+};
+$kovTypy = []; foreach ($skladem as $r) if ($r['druh'] === 'kovani') { $kovTypy[$r['popis']][] = (int)$r['id']; }   // typ kování → id kusů skladem
+$kovProObj = []; foreach ($objOtevrene as $o) foreach ($kovTypy as $kt => $kids) if (sv_kovani_sedi($kt, $o['konfig']['kovani'])) { $kovProObj[$o['id']] = $kids[0]; break; }
 ?><!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="manifest" href="kartoteka-manifest.php" crossorigin="use-credentials"><link rel="icon" href="kartoteka-192.png"><link rel="apple-touch-icon" href="kartoteka-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kartotéka"><title>Volný sklad na centrále – Bezpečné dveře</title><style>
 body{font:15px/1.45 system-ui,Arial,sans-serif;margin:0;background:#f3f5f8;color:#1b2430}
@@ -175,23 +224,25 @@ tr.vybrany td{background:#fff8e0}
 .dek input{display:none}.dek img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#eef1f5}.dek span{display:block;margin-top:3px}.dek label:has(input:checked){border-color:#1f5fbf;background:#e8f0ff;font-weight:600;box-shadow:0 0 0 2px #1f5fbf55}
 .kov{display:flex;flex-direction:column;gap:6px;margin-top:4px}.kov label{border:1px solid #c9d1dc;border-radius:8px;padding:10px;cursor:pointer;color:#1b2430;font-size:15px}.kov input{display:none}.kov label:has(input:checked){background:#1f5fbf;color:#fff;border-color:#1f5fbf}
 .rych{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-@media(max-width:700px){.hide-m{display:none}}
+.upr .dek{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.upr .lb{font-size:13px;color:#4a5566;display:block;margin-top:8px}.upr input[type=text]{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c9d1dc;border-radius:8px;font:inherit;margin:4px 0}
+@media(max-width:700px){.hide-m{display:none}#kusy tr{display:block;border-bottom:2px solid #d5dbe4;padding:6px 0}#kusy th{display:none}#kusy td{display:block;border:0;padding:4px 2px}#kusy td.hide-m{display:none}#kusy td:first-child{display:inline-block}#kusy td:nth-child(2){display:inline-block;vertical-align:top;max-width:80%}details.vyd{display:block;margin-top:4px}}
 </style></head><body><?php require_once __DIR__ . '/lib/menu.php'; bd_bar('sklad'); ?><main>
 <p class="mut" style="margin:0 0 8px"><a href="sklad.php">← Sklad dveří</a></p>
 <?php
 $hl = '';
-if (isset($_GET['pridano'])) $hl = '✅ Přidáno na sklad: ' . (int)$_GET['pridano'] . ' ks ' . (SV_DRUHY[$_GET['druh'] ?? ''][1] ?? '') . (isset($_GET['zar']) ? ' + ke každým dveřím zárubeň' : '') . '.';
+if (isset($_GET['pridano'])) $hl = '✅ Přidáno na sklad: ' . (int)$_GET['pridano'] . ' ks ' . (SV_DRUHY[$_GET['druh'] ?? ''][1] ?? '') . '.';
 if (isset($_GET['vydano'])) $hl = '✅ Vydáno ze skladu k objednávce ' . $e($_GET['obj'] ?? '') . ' (' . (int)$_GET['vydano'] . ' ks). Zapsáno i do historie objednávky.';
 if (isset($_GET['vraceno'])) $hl = '↩️ Vráceno zpět na volný sklad (' . (int)$_GET['vraceno'] . ' ks).';
 if (isset($_GET['odepsano'])) $hl = 'Kus je odepsaný (je v historii dole).';
 if (isset($_GET['smazano'])) $hl = '🗑 Smazáno.';
-$chyby = ['dvere' => 'U dveří vyplň dekor, stranu a šířku.', 'zarubne' => 'U zárubně vyplň dekor, stranu a šířku.', 'popis' => 'Napiš, co to je (popis).', 'obj' => 'Vyber objednávku.', 'kus' => 'Kus nenalezen.', 'druh' => 'Vyber, co přidáváš.'];
+if (isset($_GET['upraveno'])) $hl = '✏️ Kus #' . (int)$_GET['upraveno'] . ' upraven.';
+$chyby = ['dvere' => 'U dveří vyplň dekor, stranu a šířku.', 'zarubne' => 'U zárubně vyplň dekor, stranu a šířku.', 'prah' => 'U prahu vyplň dekor a šířku.', 'sestava' => 'Sestava nesedí: zárubeň a práh musí mít stejnou barvu (a zárubeň stejnou stranu a šířku) jako dveřní křídlo. Nic se nevydalo.', 'popis' => 'Napiš, co to je (popis).', 'obj' => 'Vyber objednávku.', 'kus' => 'Kus nenalezen.', 'druh' => 'Vyber, co přidáváš.', 'kovani' => 'Vyber, které kování.'];
 if ($hl !== ''): ?><div class="box ok"><?= $hl ?></div><?php endif;
 if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']] ?? 'Něco se nepovedlo.') ?></div><?php endif; ?>
 
 <div class="box"><h2>🏬 Volný sklad na centrále</h2>
-  <p class="mut" style="margin-top:0">Dveře, zárubně, kování a zámky, které máme u nás a zatím nepatří k žádné objednávce. Každý kus je samostatná položka – když ho dáš zákazníkovi, vydej ho k jeho objednávce.</p>
-  <div class="kpi"><div><b><?= $poc['dvere'] ?></b>dveří</div><div><b><?= $poc['zarubne'] ?></b>zárubní</div><div><b><?= $poc['kovani'] ?></b>kování</div><div><b><?= $poc['zamek'] ?></b>zámků / vložek</div><?php if ($poc['jine']): ?><div><b><?= $poc['jine'] ?></b>jiné</div><?php endif; ?></div>
+  <p class="mut" style="margin-top:0">Dveřní křídla, zárubně, prahy, kování a zámky, které máme u nás a zatím nepatří k žádné objednávce. Každý kus je samostatná položka – když ho dáš zákazníkovi, vydej ho k jeho objednávce.</p>
+  <div class="kpi"><div><b><?= $poc['dvere'] ?></b>dveří</div><div><b><?= $poc['zarubne'] ?></b>zárubní</div><div><b><?= $poc['prah'] ?></b>prahů</div><div><b><?= $poc['kovani'] ?></b>kování</div><div><b><?= $poc['zamek'] ?></b>zámků / vložek</div><?php if ($poc['jine']): ?><div><b><?= $poc['jine'] ?></b>jiné</div><?php endif; ?></div>
 </div>
 
 <?php if ($shody): ?><div class="box" style="border-left:5px solid #16a34a"><h2>💡 Tyhle objednávky jde vzít z volného skladu (<?= count($shody) ?>)</h2>
@@ -210,13 +261,13 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
       <?php foreach (SV_DRUHY as $k => [$ik, $nm]): ?><label><input type="radio" name="druh" value="<?= $k ?>"<?= $k === ($_GET['druh'] ?? 'dvere') ? ' checked' : '' ?>><?= $ik . ' ' . $nm ?></label><?php endforeach; ?>
     </div>
     <div class="grid">
-      <div data-pro="dvere zarubne" style="grid-column:1/-1"><input type="hidden" name="model" value="<?= $e(SV_MODEL) ?>"><span style="font-size:13px;color:#4a5566">Model</span><div style="font-weight:600;padding:6px 0 2px">🚪 <?= $e(SV_MODEL) ?> <span class="mut" style="font-weight:400">(KV Doors – jediný model, který držíme skladem)</span></div></div>
-      <div data-pro="dvere zarubne" style="grid-column:1/-1"><span style="font-size:13px;color:#4a5566">Dekor / barva</span><div class="dek">
+      <div data-pro="dvere zarubne prah" style="grid-column:1/-1"><input type="hidden" name="model" value="<?= $e(SV_MODEL) ?>"><span style="font-size:13px;color:#4a5566">Model</span><div style="font-weight:600;padding:6px 0 2px">🚪 <?= $e(SV_MODEL) ?> <span class="mut" style="font-weight:400">(KV Doors – jediný model, který držíme skladem)</span></div></div>
+      <div data-pro="dvere zarubne prah" style="grid-column:1/-1"><span style="font-size:13px;color:#4a5566">Dekor / barva</span><div class="dek">
         <?php foreach (SV_DEKORY as $nm => $sl): ?><label><input type="radio" name="dekor" value="<?= $e($nm) ?>"><img src="https://bezpecne-dvere.cz/userFiles/barva-dveri/premium60/ctverce/premium-60-<?= $sl ?>.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><?= $e($nm) ?></span></label><?php endforeach; ?>
       </div></div>
       <div data-pro="dvere zarubne"><span style="font-size:13px;color:#4a5566">Strana</span><div class="seg"><label><input type="radio" name="strana" value="levé">Levé</label><label><input type="radio" name="strana" value="pravé">Pravé</label></div></div>
       <div data-pro="dvere"><span style="font-size:13px;color:#4a5566">Otevírání</span><div class="seg"><label><input type="radio" name="smer" value="dovnitř" checked>Dovnitř</label><label><input type="radio" name="smer" value="ven">Ven</label></div></div>
-      <div data-pro="dvere zarubne"><span style="font-size:13px;color:#4a5566">Šířka</span><div class="seg"><label><input type="radio" name="sirka" value="80" checked>80 cm</label><label><input type="radio" name="sirka" value="90">90 cm</label></div></div>
+      <div data-pro="dvere zarubne prah"><span style="font-size:13px;color:#4a5566">Šířka</span><div class="seg"><label><input type="radio" name="sirka" value="80" checked>80 cm</label><label><input type="radio" name="sirka" value="90">90 cm</label></div></div>
       <div data-pro="kovani" style="grid-column:1/-1"><span style="font-size:13px;color:#4a5566">Které kování (PREMIUM 60)</span><div class="kov">
         <?php foreach (SV_KOVANI as $kv): ?><label><input type="radio" name="kovani" value="<?= $e($kv) ?>"><span><?= $e($kv) ?></span></label><?php endforeach; ?>
       </div></div>
@@ -224,7 +275,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
       <label>Počet kusů<input name="pocet" type="number" min="1" max="50" value="1"></label>
       <label>Poznámka<input name="poznamka" maxlength="500" placeholder="nepovinné (kde leží, od koho…)"></label>
     </div>
-    <p data-pro="dvere" style="margin:4px 0 10px"><label style="font-size:15px"><input type="checkbox" name="se_zarubni" value="1" checked style="width:18px;height:18px;vertical-align:-3px"> Se zárubní – ke každým dveřím přidat zárubeň ve stejném dekoru, straně a šířce</label></p>
+    <p class="mut" style="margin:4px 0 10px">Každý díl načti zvlášť podle jeho štítku (křídlo, zárubeň, práh, kování). Do sestavy se spárují až při vydání k objednávce – zárubeň a práh jen ve stejné barvě jako křídlo.</p>
     <p data-pro="kovani zamek" class="mut" style="margin:0 0 10px">Kování a zámky jsou pro všechny dveře (bez strany a šířky).</p>
     <button>Přidat na sklad</button>
   </form>
@@ -242,7 +293,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     f.querySelectorAll('input[name=druh]').forEach(function (r) { r.addEventListener('change', prepni); }); prepni();
     f.addEventListener('submit', function (ev) {
       var d = druh();
-      if ((d === 'dvere' || d === 'zarubne') && (!f.querySelector('input[name=dekor]:checked') || !f.querySelector('input[name=strana]:checked') || !f.querySelector('input[name=sirka]:checked'))) { ev.preventDefault(); alert('Vyber dekor, stranu (levé / pravé) a šířku.'); }
+      if ((d === 'dvere' || d === 'zarubne' || d === 'prah') && (!f.querySelector('input[name=dekor]:checked') || (d !== 'prah' && !f.querySelector('input[name=strana]:checked')) || !f.querySelector('input[name=sirka]:checked'))) { ev.preventDefault(); alert(d === 'prah' ? 'Vyber dekor a šířku.' : 'Vyber dekor, stranu (levé / pravé) a šířku.'); }
       else if (d === 'kovani' && !f.querySelector('input[name=kovani]:checked')) { ev.preventDefault(); alert('Vyber, které kování.'); }
       else if ((d === 'zamek' || d === 'jine') && !f.popis.value.trim()) { ev.preventDefault(); alert('Napiš, co to je.'); }
     });
@@ -267,12 +318,12 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     };
     function vypln(s) {
       var co = [], chybi = [];
-      if (s.druh && zaskrtni('druh', s.druh)) { prepni(); co.push(({ dvere: 'dveře', zarubne: 'zárubeň', kovani: 'kování', zamek: 'zámek', jine: 'jiné' })[s.druh]); } else chybi.push('co to je');
+      if (s.druh && zaskrtni('druh', s.druh)) { prepni(); co.push(({ dvere: 'dveře', zarubne: 'zárubeň', prah: 'práh', kovani: 'kování', zamek: 'zámek', jine: 'jiné' })[s.druh]); } else chybi.push('co to je');
       var d = druh();
-      if (d === 'dvere' || d === 'zarubne') {
+      if (d === 'dvere' || d === 'zarubne' || d === 'prah') {
         if (s.model && !/premium\s*60/i.test(s.model)) chybi.push('model na štítku je „' + s.model + '“, ne PREMIUM 60');
         if (s.barva && zaskrtni('dekor', s.barva)) co.push(s.barva); else chybi.push('dekor' + (s.barva_original ? ' (na štítku „' + s.barva_original + '“)' : ''));
-        if (s.strana && zaskrtni('strana', s.strana === 'L' ? 'levé' : 'pravé')) co.push(s.strana === 'L' ? 'levé' : 'pravé'); else chybi.push('strana');
+        if (d === 'prah') {} else if (s.strana && zaskrtni('strana', s.strana === 'L' ? 'levé' : 'pravé')) co.push(s.strana === 'L' ? 'levé' : 'pravé'); else chybi.push('strana');
         if (s.sirka && zaskrtni('sirka', s.sirka)) co.push(s.sirka + ' cm'); else chybi.push('šířka' + (s.sirka ? ' (na štítku ' + s.sirka + ', držíme jen 80 / 90)' : ''));
       } else if (d === 'zamek' || d === 'jine') { if (s.popis) f.popis.value = s.popis.slice(0, 200); }
       var kod = s.kod_produktu || s.hlavni_kod || s.cislo_carovy_kod;
@@ -291,27 +342,50 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
   <table><tr><th>Počet</th><th>Co</th><th>Provedení</th></tr>
   <?php foreach ($souhrn as $s): ?><tr><td><b><?= (int)$s['n'] ?>×</b></td><td><?= SV_DRUHY[$s['druh']][0] . ' ' . $e(SV_DRUHY[$s['druh']][1]) ?></td><td><?= $e($s['popis']) ?></td></tr><?php endforeach; ?></table>
   <h3>Po kusech</h3>
-  <div style="overflow-x:auto"><table><tr><th>Kus</th><th>Provedení</th><th class="hide-m">Přidáno</th><th>Akce</th></tr>
+  <div style="overflow-x:auto"><table id="kusy"><tr><th>Kus</th><th>Provedení</th><th class="hide-m">Přidáno</th><th>Akce</th></tr>
   <?php foreach ($skladem as $r): $rid = (int)$r['id'];
-    $zar = null; if ($r['druh'] === 'dvere') foreach ($skladem as $x) if ($x['druh'] === 'zarubne' && (int)$x['sada'] === $rid) { $zar = $x; break; }
-    if ($r['druh'] === 'zarubne' && $r['sada']) { $jeDv = false; foreach ($skladem as $x) if ((int)$x['id'] === (int)$r['sada']) { $jeDv = true; break; } if ($jeDv) continue; }   // zárubeň u dveří se ukazuje u dveří ?>
+    $mZar = []; $mPrah = []; if ($r['druh'] === 'dvere') foreach ($skladem as $x) { if ($x['druh'] === 'zarubne' && $pasuje($r, $x)) $mZar[] = $x; if ($x['druh'] === 'prah' && $pasuje($r, $x)) $mPrah[] = $x; }
+    usort($mZar, fn($a, $b) => ((int)$b['sada'] === $rid) <=> ((int)$a['sada'] === $rid));   // dřív navázaná zárubeň první ?>
     <tr id="kus<?= $rid ?>"<?= $vybrat === $rid ? ' class="vybrany"' : '' ?>><td><?= SV_DRUHY[$r['druh']][0] ?> <b>#<?= $rid ?></b></td>
-      <td><b><?= $e(sv_popis($r, false)) ?></b><?= $zar ? '<br><span class="chip ok">+ zárubeň #' . (int)$zar['id'] . '</span>' : ($r['druh'] === 'dvere' ? '<br><span class="chip warn">bez zárubně</span>' : '') ?><?= $r['poznamka'] !== '' ? '<br><span class="mut">' . $e($r['poznamka']) . '</span>' : '' ?></td>
+      <td><b><?= $e(sv_popis($r, false)) ?></b><?php if ($r['druh'] === 'dvere'): ?><br><span class="chip <?= $mZar ? 'ok' : 'warn' ?>"><?= $mZar ? '✔ zárubeň do sady skladem (' . count($mZar) . ')' : '✖ zárubeň do sady skladem není' ?></span> <span class="chip <?= $mPrah ? 'ok' : 'warn' ?>"><?= $mPrah ? '✔ práh (' . count($mPrah) . ')' : '✖ práh není' ?></span><?php endif; ?><?= $r['poznamka'] !== '' ? '<br><span class="mut">' . $e($r['poznamka']) . '</span>' : '' ?><?= !empty($r['upraveno']) ? '<br><span class="mut">✏️ upraveno ' . $e(date('j. n. Y H:i', strtotime($r['upraveno']))) . ' · ' . $e($r['upravil']) . '</span>' : '' ?></td>
       <td class="hide-m mut"><?= $e(date('j. n. Y', strtotime($r['pridano']))) ?><br><?= $e($r['pridal']) ?></td>
       <td>
         <details class="vyd"<?= $vybrat === $rid ? ' open' : '' ?>><summary class="btn mini">Vydat k objednávce</summary>
           <form method="post"><input type="hidden" name="akce" value="vydat"><input type="hidden" name="id" value="<?= $rid ?>">
             <select name="zadost_id" required><option value="">– vyber objednávku –</option>
               <?php $hodi = []; foreach ($shody as $zid => $dv) if (in_array($rid, $dv, true)) $hodi[$zid] = true;
-              foreach ($objOtevrene as $o): ?><option value="<?= $o['id'] ?>"<?= ($proObj === $o['id'] && $vybrat === $rid) ? ' selected' : '' ?>><?= isset($hodi[$o['id']]) ? '✅ ' : '' ?><?= $e($o['cislo'] . ' · ' . $o['zakaznik'] . ' · ' . $o['popis']) ?></option><?php endforeach; ?></select>
-            <?php if ($zar): ?><label style="display:block;margin:4px 0"><input type="checkbox" name="i_zarubne" value="1" checked> vydat i zárubeň #<?= (int)$zar['id'] ?></label><?php endif; ?>
+              foreach ($objOtevrene as $o): ?><option value="<?= $o['id'] ?>" data-kov="<?= (int)($kovProObj[$o['id']] ?? 0) ?>"<?= ($proObj === $o['id'] && $vybrat === $rid) ? ' selected' : '' ?>><?= isset($hodi[$o['id']]) ? '✅ ' : '' ?><?= $e($o['cislo'] . ' · ' . $o['zakaznik'] . ' · ' . $o['popis']) ?></option><?php endforeach; ?></select>
+            <?php if ($r['druh'] === 'dvere'): ?><label style="display:block;margin:6px 0 2px;font-size:13px;color:#4a5566">🔲 Zárubeň (jen ve stejné barvě, straně a šířce)</label>
+              <select name="zarubne_id"><?php foreach ($mZar as $x): ?><option value="<?= (int)$x['id'] ?>">#<?= (int)$x['id'] ?> <?= $e(sv_popis($x, false)) ?></option><?php endforeach; ?><option value="0"><?= $mZar ? '– bez zárubně –' : '– bez zárubně (stejná skladem není) –' ?></option></select>
+              <label style="display:block;margin:6px 0 2px;font-size:13px;color:#4a5566">➖ Práh (jen ve stejné barvě)</label>
+              <select name="prah_id"><?php foreach ($mPrah as $x): ?><option value="<?= (int)$x['id'] ?>">#<?= (int)$x['id'] ?> <?= $e(sv_popis($x, false)) ?></option><?php endforeach; ?><option value="0"><?= $mPrah ? '– bez prahu –' : '– bez prahu (stejný skladem není) –' ?></option></select>
+            <?php endif; ?>
+            <?php if ($r['druh'] === 'dvere'): ?><label style="display:block;margin:6px 0 2px;font-size:13px;color:#4a5566">🔩 Kování ze skladu (kombinuje se volně)</label>
+              <select name="kovani_id" class="kovsel"><option value="0">– kování nevydávat (není skladem / objednám) –</option>
+                <?php foreach ($kovTypy as $kt => $kids): ?><option value="<?= $kids[0] ?>"><?= $e($kt) ?> (skladem <?= count($kids) ?> ks)</option><?php endforeach; ?></select>
+            <?php endif; ?>
             <?php if ($r['druh'] === 'dvere'): ?><label style="display:block;margin:4px 0"><input type="checkbox" name="zapsat" value="1" checked> u objednávky zapsat „vyzvednuto – skladem u nás“ (jen když ještě nemá stav skladu)</label><?php endif; ?>
             <input type="text" name="pozn_vydani" maxlength="300" placeholder="poznámka (nepovinné)">
             <button class="mini">✅ Vydat</button></form>
         </details>
+        <details class="vyd upr"><summary class="btn sec mini">✏️ Upravit</summary>
+          <form method="post"><input type="hidden" name="akce" value="upravit"><input type="hidden" name="id" value="<?= $rid ?>">
+          <?php if ($r['druh'] === 'dvere' || $r['druh'] === 'zarubne' || $r['druh'] === 'prah'): ?>
+            <span class="lb">Dekor</span><div class="dek"><?php foreach (SV_DEKORY as $nm => $sl): ?><label><input type="radio" name="dekor" value="<?= $e($nm) ?>"<?= $r['dekor'] === $nm ? ' checked' : '' ?> required><img src="https://bezpecne-dvere.cz/userFiles/barva-dveri/premium60/ctverce/premium-60-<?= $sl ?>.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><?= $e($nm) ?></span></label><?php endforeach; ?></div>
+            <?php if ($r['druh'] !== 'prah'): ?><span class="lb">Strana</span><div class="seg"><?php foreach (['levé' => 'Levé', 'pravé' => 'Pravé'] as $v => $nm): ?><label><input type="radio" name="strana" value="<?= $v ?>"<?= $r['strana'] === $v ? ' checked' : '' ?> required><?= $nm ?></label><?php endforeach; ?></div><?php endif; ?>
+            <?php if ($r['druh'] === 'dvere'): ?><span class="lb">Otevírání</span><div class="seg"><?php foreach (['dovnitř' => 'Dovnitř', 'ven' => 'Ven'] as $v => $nm): ?><label><input type="radio" name="smer" value="<?= $v ?>"<?= $r['smer'] === $v ? ' checked' : '' ?>><?= $nm ?></label><?php endforeach; ?></div><?php endif; ?>
+            <span class="lb">Šířka</span><div class="seg"><?php foreach (['80', '90'] as $v): ?><label><input type="radio" name="sirka" value="<?= $v ?>"<?= $r['sirka'] === $v ? ' checked' : '' ?> required><?= $v ?> cm</label><?php endforeach; ?></div>
+          <?php elseif ($r['druh'] === 'kovani'): ?>
+            <span class="lb">Které kování</span><div class="kov"><?php foreach (SV_KOVANI as $kv): ?><label><input type="radio" name="kovani" value="<?= $e($kv) ?>"<?= $r['popis'] === $kv ? ' checked' : '' ?> required><span><?= $e($kv) ?></span></label><?php endforeach; ?></div>
+          <?php else: ?>
+            <span class="lb">Co to je</span><input type="text" name="popis" maxlength="200" value="<?= $e($r['popis']) ?>" required>
+          <?php endif; ?>
+            <span class="lb">Poznámka</span><input type="text" name="poznamka" maxlength="500" value="<?= $e($r['poznamka']) ?>">
+            <button class="mini">💾 Uložit změny</button></form>
+        </details>
         <details class="vyd"><summary class="btn sec mini">…</summary>
           <form method="post" style="margin:4px 0"><input type="hidden" name="akce" value="odepsat"><input type="hidden" name="id" value="<?= $rid ?>"><input type="text" name="pozn_vydani" maxlength="300" placeholder="proč (poškozené, prodané bez objednávky…)"><button class="sec mini" onclick="return confirm('Odepsat kus #<?= $rid ?> ze skladu?')">Odepsat</button></form>
-          <?php if ($admin): ?><form method="post"><input type="hidden" name="akce" value="smazat"><input type="hidden" name="id" value="<?= $rid ?>"><?php if ($zar): ?><input type="hidden" name="i_zarubne" value="1"><?php endif; ?><button class="red mini" onclick="return confirm('Smazat kus #<?= $rid ?><?= $zar ? ' i se zárubní' : '' ?>? (jen když byl zadaný omylem)')">🗑 Smazat (zadáno omylem)</button></form><?php endif; ?>
+          <?php if ($admin): ?><form method="post"><input type="hidden" name="akce" value="smazat"><input type="hidden" name="id" value="<?= $rid ?>"><button class="red mini" onclick="return confirm('Smazat kus #<?= $rid ?>? (jen když byl zadaný omylem)')">🗑 Smazat (zadáno omylem)</button></form><?php endif; ?>
         </details>
       </td></tr>
   <?php endforeach; ?></table></div>
@@ -323,5 +397,10 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     <td><?= SV_DRUHY[$h['druh']][0] ?? '' ?> #<?= (int)$h['id'] ?> <?= $e(sv_popis($h, false)) ?></td>
     <td><?php if ($h['stav'] === 'vydano'): ?>obj. <a href="kartoteka.php?id=<?= (int)$h['zadost_id'] ?>"><?= $e($zd['obj_cislo'] ?? $h['z_cislo'] ?? $h['zadost_id']) ?></a> <?= $e(trim(($zd['jmeno'] ?? '') . ' ' . ($zd['prijmeni'] ?? ''))) ?><?php else: ?><span class="chip warn">odepsáno</span><?php endif; ?><?= $h['pozn_vydani'] ? '<br><span class="mut">' . $e($h['pozn_vydani']) . '</span>' : '' ?></td>
     <td><form method="post"><input type="hidden" name="akce" value="vratit"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>"><button class="sec mini" onclick="return confirm('Vrátit kus #<?= (int)$h['id'] ?> zpět na volný sklad?')">↩️ Vrátit na sklad</button></form></td></tr><?php endforeach; ?></table></div></details><?php endif; ?>
+<script>document.querySelectorAll('select[name=zadost_id]').forEach(function (s) {
+  var k = s.form.querySelector('.kovsel'); if (!k) return;
+  function nastav() { var o = s.options[s.selectedIndex], v = o ? o.getAttribute('data-kov') : '0'; k.value = (v && k.querySelector('option[value="' + v + '"]')) ? v : '0'; }
+  s.addEventListener('change', nastav); nastav();
+});</script>
 <?php if ($vybrat): ?><script>var el = document.getElementById('kus<?= $vybrat ?>'); if (el) el.scrollIntoView({ block: 'center' });</script><?php endif; ?>
 </main></body></html>
