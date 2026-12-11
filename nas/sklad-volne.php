@@ -206,6 +206,52 @@ $pasuje = function (array $dv, array $x): bool {   // díl (zárubeň / práh) d
 };
 $kovTypy = []; foreach ($skladem as $r) if ($r['druh'] === 'kovani') { $kovTypy[$r['popis']][] = (int)$r['id']; }   // typ kování → id kusů skladem
 $kovProObj = []; foreach ($objOtevrene as $o) foreach ($kovTypy as $kt => $kids) if (sv_kovani_sedi($kt, $o['konfig']['kovani'])) { $kovProObj[$o['id']] = $kids[0]; break; }
+
+// ── přehled pro obrazovku (vzhled od 11. 12. 2026 večer): oddíly podle druhu, přehled po barvách, kompletní sady ──
+const SV_ODDILY = ['dvere' => ['🚪', 'Dveřní křídla'], 'zarubne' => ['🔲', 'Zárubně'], 'prah' => ['➖', 'Prahy'], 'kovani' => ['🔩', 'Kování'], 'zamek' => ['🔐', 'Zámky a vložky'], 'jine' => ['⚠️', 'Nezařazené kusy']];
+function sv_vzorek(string $dekor): string {
+  $sl = SV_DEKORY[$dekor] ?? ''; if ($sl === '') return '<span class="ik">🎨</span>';
+  return '<img class="vz" src="https://bezpecne-dvere.cz/userFiles/barva-dveri/premium60/ctverce/premium-60-' . $sl . '.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
+}
+function sv_nazev(array $r): string {
+  $d = $r['druh'];
+  if ($d === 'dvere') return 'Křídlo ' . $r['dekor'];
+  if ($d === 'zarubne') return 'Zárubeň ' . $r['dekor'];
+  if ($d === 'prah') return 'Práh ' . $r['dekor'];
+  return $r['popis'] !== '' ? $r['popis'] : (SV_DRUHY[$d][1] ?? $d);
+}
+function sv_tagy(array $r): array {
+  $d = $r['druh']; $t = [];
+  if ($d === 'dvere') { if ($r['strana'] !== '') $t[] = ucfirst($r['strana']); if ($r['smer'] !== '') $t[] = 'otevírání ' . $r['smer']; }
+  if ($d === 'zarubne' && $r['strana'] !== '') $t[] = $r['strana'] === 'levé' ? 'Levá' : 'Pravá';
+  if (in_array($d, ['dvere', 'zarubne', 'prah'], true) && $r['sirka'] !== '') $t[] = $r['sirka'] . ' cm';
+  if (in_array($d, ['dvere', 'zarubne', 'prah'], true)) $t[] = SV_MODEL;
+  if ($d === 'jine' || $d === 'zamek') { if ($r['dekor'] !== '') $t[] = $r['dekor']; $t[] = SV_DRUHY[$d][1]; }
+  return $t;
+}
+$poradi = array_flip(array_keys(SV_ODDILY)); $sklademRaz = $skladem;
+usort($sklademRaz, fn($a, $b) => ($poradi[$a['druh']] ?? 9) <=> ($poradi[$b['druh']] ?? 9));
+$barvy = []; $sadyCelkem = 0;
+foreach (array_keys(SV_DEKORY) as $nm) {
+  $dv = []; $zr = []; $pr = []; $b = ['dvere' => [], 'zarubne' => [], 'prah' => [], 'sady' => 0, 'chybi' => []];
+  foreach ($skladem as $r) {
+    if (sv_norm($r['dekor']) !== sv_norm($nm)) continue;
+    $w = $r['sirka'] !== '' ? $r['sirka'] . ' cm' : '?';
+    if ($r['druh'] === 'dvere') { $dv[] = $r; $b['dvere'][$r['strana']][$w] = ($b['dvere'][$r['strana']][$w] ?? 0) + 1; }
+    elseif ($r['druh'] === 'zarubne') { $zr[] = $r; $b['zarubne'][$r['strana']][$w] = ($b['zarubne'][$r['strana']][$w] ?? 0) + 1; }
+    elseif ($r['druh'] === 'prah') { $pr[] = $r; $b['prah'][$w] = ($b['prah'][$w] ?? 0) + 1; }
+  }
+  if (!$dv && !$zr && !$pr) continue;
+  foreach ($dv as $d) {   // kolik kompletních sad jde složit (každý díl jen jednou)
+    $zi = null; foreach ($zr as $k => $x) if ($pasuje($d, $x)) { $zi = $k; break; }
+    $pi = null; foreach ($pr as $k => $x) if ($pasuje($d, $x)) { $pi = $k; break; }
+    if ($zi !== null && $pi !== null) { unset($zr[$zi], $pr[$pi]); $b['sady']++; continue; }
+    $sw = $d['sirka'] !== '' ? ' ' . $d['sirka'] . ' cm' : '';
+    if ($zi === null) $b['chybi'][] = 'zárubeň ' . ($d['strana'] === 'levé' ? 'levá' : 'pravá') . $sw; else unset($zr[$zi]);
+    if ($pi === null) $b['chybi'][] = 'práh' . $sw; else unset($pr[$pi]);
+  }
+  $sadyCelkem += $b['sady']; $barvy[$nm] = $b;
+}
 ?><!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="manifest" href="kartoteka-manifest.php" crossorigin="use-credentials"><link rel="icon" href="kartoteka-192.png"><link rel="apple-touch-icon" href="kartoteka-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kartotéka"><title>Volný sklad na centrále – Bezpečné dveře</title><style>
 body{font:15px/1.45 system-ui,Arial,sans-serif;margin:0;background:#f3f5f8;color:#1b2430}
@@ -222,7 +268,6 @@ table{border-collapse:collapse;width:100%}th,td{padding:7px 8px;border-bottom:1p
 .druhy{display:flex;gap:8px;flex-wrap:wrap}.druhy label{border:1px solid #c9d1dc;border-radius:10px;padding:9px 13px;cursor:pointer;background:#fff}.druhy input{margin-right:6px}.druhy label:has(input:checked){background:#e8f0ff;border-color:#1f5fbf;font-weight:600}
 .seg{display:flex;gap:6px;margin-top:3px}.seg label{flex:1;border:1px solid #c9d1dc;border-radius:8px;padding:8px;text-align:center;cursor:pointer;color:#1b2430;font-size:15px}.seg input{display:none}.seg label:has(input:checked){background:#1f5fbf;color:#fff;border-color:#1f5fbf}
 .tlac{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.kpi{display:flex;gap:10px;flex-wrap:wrap}.kpi div{background:#f3f6fb;border-radius:10px;padding:8px 14px;font-size:14px}.kpi b{font-size:20px;display:block}
 details.vyd{display:inline-block}details.vyd[open]{display:block;background:#f7f9fc;border-radius:8px;padding:8px;margin-top:6px}details.vyd summary{list-style:none;cursor:pointer}details.vyd summary::-webkit-details-marker{display:none}
 details.vyd select,details.vyd input[type=text]{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c9d1dc;border-radius:8px;font:inherit;margin:4px 0}
 tr.vybrany td{background:#fff8e0}
@@ -231,12 +276,48 @@ tr.vybrany td{background:#fff8e0}
 .kov{display:flex;flex-direction:column;gap:6px;margin-top:4px}.kov label{border:1px solid #c9d1dc;border-radius:8px;padding:10px;cursor:pointer;color:#1b2430;font-size:15px}.kov input{display:none}.kov label:has(input:checked){background:#1f5fbf;color:#fff;border-color:#1f5fbf}
 .rych{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .upr .dek{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.upr .lb{font-size:13px;color:#4a5566;display:block;margin-top:8px}.upr input[type=text]{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c9d1dc;border-radius:8px;font:inherit;margin:4px 0}
-#kusy,#kusy tbody{display:block}#kusy tr{display:block;border:1px solid #e4e8ee;border-radius:10px;padding:8px 10px;margin:0 0 10px}#kusy tr:first-child{display:none}
-#kusy td{display:block;border:0;padding:2px 0}#kusy td:first-child{display:inline-block;vertical-align:top;width:64px}#kusy td:nth-child(2){display:inline-block;vertical-align:top;width:calc(100% - 70px)}
-#kusy td:nth-child(3){font-size:12px;padding-left:64px}#kusy td:last-child{margin-top:6px}
-#kusy details.vyd{display:inline-block;vertical-align:top;margin:0 4px 4px 0}#kusy details.vyd[open]{display:block;max-width:640px;margin:6px 0}
+.hero h2{font-size:22px}
+.kroky{list-style:none;counter-reset:k;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;padding:0;margin:0 0 12px}
+.kroky li{counter-increment:k;background:#f3f6fb;border-radius:10px;padding:8px 10px 8px 42px;position:relative;font-size:14px}
+.kroky li::before{content:counter(k);position:absolute;left:10px;top:9px;width:22px;height:22px;border-radius:50%;background:#1f5fbf;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.kroky span{display:block;color:#5a6676;font-size:12.5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.kpi>*{border-radius:12px;padding:10px 12px;font-size:13px;color:#35414f;text-decoration:none;background:#f3f6fb;display:block}
+.kpi i{font-style:normal;font-size:18px;float:right;opacity:.8}.kpi b{display:block;font-size:26px;line-height:1.1;color:#1b2430}
+.kpi .k0{background:#e3f6ea}.kpi .k0 b{color:#14653a}
+.nezar{display:block;margin-top:10px;background:#fff4d6;border:1px solid #f2d48a;color:#6b4a00;border-radius:10px;padding:9px 12px;font-size:14px;text-decoration:none}
+.barvy{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
+.barva{border:1px solid #e4e8ee;border-radius:12px;padding:10px 12px}
+.bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.bh b{font-size:17px}
+.vz{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#eef1f5;flex:none;box-shadow:0 0 0 1px #0001}
+.ik{width:44px;height:44px;border-radius:8px;background:#f3f6fb;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.bt{font-size:14px}.bt td,.bt th{padding:5px 6px}.bt td:first-child{white-space:nowrap;color:#35414f}
+.pc{display:inline-block;background:#e8f0ff;color:#1b3f7a;border-radius:6px;padding:1px 7px;margin:1px 2px 1px 0;font-weight:600;white-space:nowrap}.nic{color:#b3bcc8}
+.chyb{margin-top:6px;font-size:13px;color:#7a5200;background:#fff6e0;border-radius:8px;padding:5px 8px}
+.kovp{display:flex;flex-wrap:wrap;gap:8px}.kovp div{background:#f3f6fb;border-radius:10px;padding:7px 11px;font-size:14px}
+h3.odd{display:flex;align-items:center;gap:8px;font-size:17px;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid #e4e8ee}h3.odd span{margin-left:auto;font-size:13px;font-weight:400;color:#6b7787}
+.mrizka{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:10px;align-items:start}
+.kus{border:1px solid #e1e6ee;border-radius:12px;padding:10px 12px;background:#fff;scroll-margin-top:90px}.kus.jine{border-color:#f2d48a;background:#fffbf0}.kus.vybrany{border-color:#1f5fbf;box-shadow:0 0 0 3px #1f5fbf33}
+.kh{display:flex;gap:10px;align-items:flex-start}.kt{min-width:0}.kn{font-weight:700;font-size:16px;line-height:1.3}.kn .id{font-weight:400;color:#8a95a5;font-size:13px}
+.tagy{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.tg{background:#eef1f5;border-radius:6px;padding:1px 8px;font-size:13px;color:#35414f}
+.sada{margin-top:8px}.pz{margin-top:6px;font-size:13px;color:#4a5566;word-break:break-all}.meta{margin-top:4px;font-size:12px;color:#8a95a5}
+.akce{margin-top:8px}.akce details.vyd{display:inline-block;vertical-align:top;margin:0 4px 4px 0}.akce details.vyd[open]{display:block;margin:6px 0}
+.hero{background:linear-gradient(135deg,#17305a 0%,#1f5fbf 100%);color:#fff}.hero h2{color:#fff}.hero .mut{color:#d6e2f7!important}
+.hero .kroky li{background:#ffffff1f;color:#fff}.hero .kroky span{color:#d6e2f7}.hero .kroky li::before{background:#fff;color:#1f5fbf}
+.hero .kpi>*{background:#fff;box-shadow:0 2px 6px #0003}.hero .kpi .k0{background:#e3f6ea}.hero .nezar{box-shadow:0 2px 6px #0003}
+.kpi .k1{border-top:4px solid #1f5fbf}.kpi .k2{border-top:4px solid #7c3aed}.kpi .k3{border-top:4px solid #ea580c}.kpi .k4{border-top:4px solid #64748b}.kpi .k5{border-top:4px solid #0f766e}.kpi .k0{border-top:4px solid #16a34a}
+.vzorec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}.vzorec span{border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}.vzorec em{font-style:normal;font-weight:700;color:#8a95a5}.vzorec small{flex-basis:100%;color:#6b7787;font-size:12.5px}
+.v1{background:#e3ecfb;color:#1f4fa3}.v2{background:#efe7fd;color:#5b21b6}.v3{background:#fdeadf;color:#9a3412}.v0{background:#dcf5e5;color:#14653a}
+.barva{border-top:5px solid #c9d1dc}.barva .vz{width:84px;height:84px;border-radius:10px}.bh b{font-size:19px}
+.kus .vz{width:64px;height:64px;border-radius:10px}.kus .ik{width:64px;height:64px;font-size:30px;border-radius:10px}
+.kus.d-dvere{border-left:5px solid #1f5fbf}.kus.d-zarubne{border-left:5px solid #7c3aed}.kus.d-prah{border-left:5px solid #ea580c}.kus.d-kovani{border-left:5px solid #64748b}.kus.d-zamek{border-left:5px solid #0f766e}.kus.d-jine{border-left:5px solid #d97706}
+.kus.d-kovani .ik{background:#eef1f5}.kus.d-zamek .ik{background:#dff3f0}.kus.d-jine .ik{background:#fdecc8}
+h3.odd i{font-style:normal;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;background:#eef1f5}
+h3.o-dvere{border-color:#1f5fbf}h3.o-dvere i{background:#e3ecfb}h3.o-zarubne{border-color:#7c3aed}h3.o-zarubne i{background:#efe7fd}h3.o-prah{border-color:#ea580c}h3.o-prah i{background:#fdeadf}h3.o-kovani{border-color:#64748b}h3.o-zamek{border-color:#0f766e}h3.o-jine{border-color:#d97706}h3.o-jine i{background:#fdecc8}
+.kus .ik.kc{background:linear-gradient(135deg,#3a3f47,#0f1115)}.kus .ik.ki{background:linear-gradient(135deg,#f4f6f8,#aeb6c1 55%,#e6e9ed)}
+.kovp div{border-left:5px solid #aeb6c1}
 .stv{border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px}
-@media(max-width:700px){.hide-m{display:none}}
+@media(max-width:700px){.hide-m{display:none}.shody tr:first-child{display:none}.shody tr{display:block;border-bottom:1px solid #e4e8ee;padding:6px 0}.shody td{display:inline;border:0;padding:2px 6px 2px 0}.shody td:nth-child(4){display:block}.shody td:last-child{display:block;margin-top:4px}main{padding:10px}.box{padding:12px}}
 </style></head><body><?php require_once __DIR__ . '/lib/menu.php'; bd_bar('sklad'); ?><main>
 <p class="mut" style="margin:0 0 8px"><a href="sklad.php">← Sklad dveří</a></p>
 <?php
@@ -251,14 +332,19 @@ $chyby = ['dvere' => 'U dveří vyplň dekor, stranu a šířku.', 'zarubne' => 
 if ($hl !== ''): ?><div class="box ok"><?= $hl ?></div><?php endif;
 if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']] ?? 'Něco se nepovedlo.') ?></div><?php endif; ?>
 
-<div class="box"><h2>🏬 Volný sklad na centrále</h2>
-  <p class="mut" style="margin-top:0">Dveřní křídla, zárubně, prahy, kování a zámky, které máme u nás a zatím nepatří k žádné objednávce. Každý kus je samostatná položka – když ho dáš zákazníkovi, vydej ho k jeho objednávce.</p>
-  <div class="kpi"><div><b><?= $poc['dvere'] ?></b>dveří</div><div><b><?= $poc['zarubne'] ?></b>zárubní</div><div><b><?= $poc['prah'] ?></b>prahů</div><div><b><?= $poc['kovani'] ?></b>kování</div><div><b><?= $poc['zamek'] ?></b>zámků / vložek</div><?php if ($poc['jine']): ?><div><b><?= $poc['jine'] ?></b>jiné</div><?php endif; ?></div>
+<div class="box hero"><h2>🏬 Volný sklad na centrále</h2>
+  <p class="mut" style="margin:0 0 10px">Kusy PREMIUM 60, které máme u nás a zatím nepatří žádnému zákazníkovi.</p>
+  <ol class="kroky"><li><b>Přijmi</b> každý díl zvlášť<span>křídlo, zárubeň, práh, kování – každý má svůj štítek</span></li><li><b>Vydej</b> křídlo k objednávce<span>zárubeň a práh se k němu nabídnou jen ve stejné barvě</span></li><li><b>Hotovo</b><span>kusy zmizí ze skladu a zapíšou se k objednávce</span></li></ol>
+  <div class="kpi">
+    <a href="#odd-dvere" class="k1"><i>🚪</i><b><?= $poc['dvere'] ?></b>křídel</a><a href="#odd-zarubne" class="k2"><i>🔲</i><b><?= $poc['zarubne'] ?></b>zárubní</a><a href="#odd-prah" class="k3"><i>➖</i><b><?= $poc['prah'] ?></b>prahů</a><a href="#odd-kovani" class="k4"><i>🔩</i><b><?= $poc['kovani'] ?></b>kování</a><?php if ($poc['zamek']): ?><a href="#odd-zamek" class="k5"><i>🔐</i><b><?= $poc['zamek'] ?></b>zámků</a><?php endif; ?>
+    <div class="k0"><i>✅</i><b><?= $sadyCelkem ?></b>kompletních sad</div>
+  </div>
+  <?php if ($poc['jine']): ?><a class="nezar" href="#odd-jine">⚠ <b><?= $poc['jine'] ?> <?= $poc['jine'] === 1 ? 'kus není zařazený' : ($poc['jine'] < 5 ? 'kusy nejsou zařazené' : 'kusů není zařazených') ?></b> (zadané jako „Jiné“). Ke dveřím se nespárují – otevři ✏️ Upravit a v „Co to je za díl“ vyber práh, zárubeň… →</a><?php endif; ?>
 </div>
 
 <?php if ($shody): ?><div class="box" style="border-left:5px solid #16a34a"><h2>💡 Tyhle objednávky jde vzít z volného skladu (<?= count($shody) ?>)</h2>
   <p class="mut" style="margin-top:0">Objednávky, které ještě nejsou objednané ve skladu u dodavatele ani vyzvednuté, a na volném skladu jsou dveře stejného modelu, dekoru, strany a šířky.</p>
-  <table><tr><th>Č. obj.</th><th>Zákazník</th><th>Montáž</th><th>Dveře</th><th></th></tr>
+  <table class="shody"><tr><th>Č. obj.</th><th>Zákazník</th><th>Montáž</th><th>Dveře</th><th></th></tr>
   <?php foreach ($shody as $zid => $dvIds): $o = $objMap[$zid]; ?><tr><td><a href="kartoteka.php?id=<?= $zid ?>"><?= $e($o['cislo']) ?></a></td><td><?= $e($o['zakaznik']) ?></td><td><?= $e($o['montaz'] ?: '–') ?></td><td><?= $e($o['popis']) ?></td>
     <td><a class="btn mini" href="sklad-volne.php?vydat=<?= (int)$dvIds[0] ?>&amp;pro=<?= $zid ?>#kus<?= (int)$dvIds[0] ?>">Vydat ze skladu</a> <span class="mut">(na skladu <?= count($dvIds) ?> ks)</span></td></tr><?php endforeach; ?></table></div><?php endif; ?>
 
@@ -349,20 +435,36 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
   </script>
 </details>
 
-<div class="box"><h2>📦 Co máme na skladu</h2>
+<?php if ($barvy): ?><div class="box"><h2>🎨 Co máme podle barev</h2>
+  <div class="vzorec"><span class="v1">🚪 křídlo</span><em>+</em><span class="v2">🔲 zárubeň</span><em>+</em><span class="v3">➖ práh</span><em>=</em><span class="v0">✅ sada</span><small>stejná barva · zárubeň stejná strana a šířka · kování libovolné</small></div>
+  <div class="barvy"><?php foreach ($barvy as $nm => $b): ?><div class="barva">
+    <div class="bh"><?= sv_vzorek($nm) ?><b><?= $e($nm) ?></b><?php if ($b['sady']): ?><span class="chip ok">✅ <?= $b['sady'] ?> <?= $b['sady'] === 1 ? 'kompletní sada' : ($b['sady'] < 5 ? 'kompletní sady' : 'kompletních sad') ?></span><?php endif; ?></div>
+    <table class="bt"><tr><th></th><th>Levé</th><th>Pravé</th></tr>
+      <?php foreach (['dvere' => '🚪 Křídla', 'zarubne' => '🔲 Zárubně'] as $dr => $nmD): ?><tr><td><?= $nmD ?></td><?php foreach (['levé', 'pravé'] as $st): $x = $b[$dr][$st] ?? []; ?><td><?= $x ? implode(' ', array_map(fn($w, $n) => '<span class="pc">' . $n . '× ' . $e($w) . '</span>', array_keys($x), $x)) : '<span class="nic">–</span>' ?></td><?php endforeach; ?></tr><?php endforeach; ?>
+      <tr><td>➖ Prahy</td><td colspan="2"><?= $b['prah'] ? implode(' ', array_map(fn($w, $n) => '<span class="pc">' . $n . '× ' . $e($w) . '</span>', array_keys($b['prah']), $b['prah'])) : '<span class="nic">–</span>' ?></td></tr>
+    </table>
+    <?php if ($b['chybi']): ?><div class="chyb">Do sady chybí: <?= $e(implode(', ', $b['chybi'])) ?></div><?php endif; ?>
+  </div><?php endforeach; ?></div>
+  <?php if ($kovTypy): ?><h3 style="margin-top:14px">🔩 Kování</h3><div class="kovp"><?php foreach ($kovTypy as $kt => $kids): ?><div><b><?= count($kids) ?>×</b> <?= $e($kt) ?></div><?php endforeach; ?></div><?php endif; ?>
+</div><?php endif; ?>
+
+<div class="box"><h2>📦 Kusy na skladu</h2>
 <?php if (!$skladem): ?><p>Volný sklad je prázdný. Přidej první kus přes „➕ Přidat na sklad“.</p><?php else: ?>
-  <h3>Souhrn</h3>
-  <table><tr><th>Počet</th><th>Co</th><th>Provedení</th></tr>
-  <?php foreach ($souhrn as $s): ?><tr><td><b><?= (int)$s['n'] ?>×</b></td><td><?= SV_DRUHY[$s['druh']][0] . ' ' . $e(SV_DRUHY[$s['druh']][1]) ?></td><td><?= $e($s['popis']) ?></td></tr><?php endforeach; ?></table>
-  <h3>Po kusech</h3>
-  <div style="overflow-x:auto"><table id="kusy"><tr><th>Kus</th><th>Provedení</th><th class="hide-m">Přidáno</th><th>Akce</th></tr>
-  <?php foreach ($skladem as $r): $rid = (int)$r['id'];
+  <div id="kusy">
+  <?php $oddil = ''; foreach ($sklademRaz as $r): $rid = (int)$r['id'];
+    if ($r['druh'] !== $oddil): if ($oddil !== '') echo '</div>'; $oddil = $r['druh']; ?>
+    <h3 class="odd o-<?= $oddil ?>" id="odd-<?= $oddil ?>"><i><?= SV_ODDILY[$oddil][0] ?></i> <?= $e(SV_ODDILY[$oddil][1]) ?> <span><?= $poc[$oddil] ?> ks</span></h3><?php if ($oddil === 'jine'): ?><p class="nezar" style="margin-top:0">Tyhle kusy nejsou zařazené. Otevři ✏️ Upravit a v „Co to je za díl“ vyber, co to je (práh, zárubeň, křídlo, kování).</p><?php endif; ?><div class="mrizka">
+    <?php endif;
     $mZar = []; $mPrah = []; if ($r['druh'] === 'dvere') foreach ($skladem as $x) { if ($x['druh'] === 'zarubne' && $pasuje($r, $x)) $mZar[] = $x; if ($x['druh'] === 'prah' && $pasuje($r, $x)) $mPrah[] = $x; }
     usort($mZar, fn($a, $b) => ((int)$b['sada'] === $rid) <=> ((int)$a['sada'] === $rid));   // dřív navázaná zárubeň první ?>
-    <tr id="kus<?= $rid ?>"<?= $vybrat === $rid ? ' class="vybrany"' : '' ?>><td><?= SV_DRUHY[$r['druh']][0] ?> <b>#<?= $rid ?></b></td>
-      <td><b><?= $e(sv_popis($r, false)) ?></b><?php if ($r['druh'] === 'dvere'): ?><br><span class="chip <?= $mZar ? 'ok' : 'warn' ?>"><?= $mZar ? '✔ zárubeň do sady skladem (' . count($mZar) . ')' : '✖ zárubeň do sady skladem není' ?></span> <span class="chip <?= $mPrah ? 'ok' : 'warn' ?>"><?= $mPrah ? '✔ práh (' . count($mPrah) . ')' : '✖ práh není' ?></span><?php endif; ?><?= $r['poznamka'] !== '' ? '<br><span class="mut">' . $e($r['poznamka']) . '</span>' : '' ?><?= !empty($r['upraveno']) ? '<br><span class="mut">✏️ upraveno ' . $e(date('j. n. Y H:i', strtotime($r['upraveno']))) . ' · ' . $e($r['upravil']) . '</span>' : '' ?></td>
-      <td class="mut">přidáno <?= $e(date('j. n. Y', strtotime($r['pridano']))) ?> · <?= $e($r['pridal']) ?></td>
-      <td>
+    <div class="kus d-<?= $r['druh'] ?><?= $vybrat === $rid ? ' vybrany' : '' ?><?= $r['druh'] === 'jine' ? ' jine' : '' ?>" id="kus<?= $rid ?>">
+      <div class="kh"><?= in_array($r['druh'], ['dvere', 'zarubne', 'prah'], true) && isset(SV_DEKORY[$r['dekor']]) ? sv_vzorek($r['dekor']) : '<span class="ik' . ($r['druh'] === 'kovani' ? (mb_stripos($r['popis'], 'černé') !== false ? ' kc' : ' ki') : '') . '">' . SV_DRUHY[$r['druh']][0] . '</span>' ?>
+        <div class="kt"><div class="kn"><?= $e(sv_nazev($r)) ?> <span class="id">#<?= $rid ?></span></div>
+          <div class="tagy"><?php foreach (sv_tagy($r) as $tg): ?><span class="tg"><?= $e($tg) ?></span><?php endforeach; ?></div></div></div>
+      <?php if ($r['druh'] === 'dvere'): ?><div class="sada"><span class="chip <?= $mZar ? 'ok' : 'warn' ?>"><?= $mZar ? '✔ zárubeň do sady (' . count($mZar) . ')' : '✖ zárubeň do sady chybí' ?></span> <span class="chip <?= $mPrah ? 'ok' : 'warn' ?>"><?= $mPrah ? '✔ práh do sady (' . count($mPrah) . ')' : '✖ práh do sady chybí' ?></span></div><?php endif; ?>
+      <?php if ($r['poznamka'] !== ''): ?><div class="pz">🏷 <?= $e($r['poznamka']) ?></div><?php endif; ?>
+      <div class="meta">přidáno <?= $e(date('j. n. Y', strtotime($r['pridano']))) ?> · <?= $e($r['pridal']) ?><?= !empty($r['upraveno']) ? ' · ✏️ upraveno ' . $e(date('j. n. H:i', strtotime($r['upraveno']))) . ' · ' . $e($r['upravil']) : '' ?></div>
+      <div class="akce">
         <details class="vyd"<?= $vybrat === $rid ? ' open' : '' ?>><summary class="btn mini">Vydat k objednávce</summary>
           <form method="post"><input type="hidden" name="akce" value="vydat"><input type="hidden" name="id" value="<?= $rid ?>">
             <select name="zadost_id" required><option value="">– vyber objednávku –</option>
@@ -391,12 +493,13 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
           <?php elseif ($r['druh'] === 'kovani'): ?>
             <span class="lb">Které kování</span><div class="kov"><?php foreach (SV_KOVANI as $kv): ?><label><input type="radio" name="kovani" value="<?= $e($kv) ?>"<?= $r['popis'] === $kv ? ' checked' : '' ?> required><span><?= $e($kv) ?></span></label><?php endforeach; ?></div>
           <?php else: ?>
-            <span class="lb">Co to je za díl</span><select name="novy_druh" class="ndr"><option value="">nechat jako <?= $e(SV_DRUHY[$r['druh']][1] ?? 'Jiné') ?></option><option value="prah">➖ Práh</option><option value="zarubne">🔲 Zárubeň</option><option value="dvere">🚪 Dveřní křídlo</option><option value="kovani">🔩 Kování</option></select>
+            <?php $tip = preg_match('/pr[aá]h/iu', $r['popis']) ? 'prah' : (preg_match('/z[aá]rub/iu', $r['popis']) ? 'zarubne' : ''); $tipS = preg_match('/\b(80|90)\b/', $r['popis'], $mm) ? $mm[1] : ''; ?>
+            <span class="lb">Co to je za díl</span><select name="novy_druh" class="ndr"><option value="">nechat jako <?= $e(SV_DRUHY[$r['druh']][1] ?? 'Jiné') ?></option><?php foreach (['prah' => '➖ Práh', 'zarubne' => '🔲 Zárubeň', 'dvere' => '🚪 Dveřní křídlo', 'kovani' => '🔩 Kování'] as $v => $nm): ?><option value="<?= $v ?>"<?= $tip === $v ? ' selected' : '' ?>><?= $nm ?></option><?php endforeach; ?></select><?php if ($tip): ?><span class="mut">Podle popisu to vypadá na <?= $tip === 'prah' ? 'práh' : 'zárubeň' ?> – zkontroluj a ulož.</span><?php endif; ?>
             <div class="ndg" data-pro=""><span class="lb">Co to je</span><input type="text" name="popis" maxlength="200" value="<?= $e($r['popis']) ?>" required></div>
-            <div class="ndg" data-pro="dvere zarubne prah" style="display:none"><span class="lb">Dekor</span><div class="dek"><?php foreach (SV_DEKORY as $nm => $sl): ?><label><input type="radio" name="dekor" value="<?= $e($nm) ?>" required disabled><img src="https://bezpecne-dvere.cz/userFiles/barva-dveri/premium60/ctverce/premium-60-<?= $sl ?>.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><?= $e($nm) ?></span></label><?php endforeach; ?></div></div>
+            <div class="ndg" data-pro="dvere zarubne prah" style="display:none"><span class="lb">Dekor</span><div class="dek"><?php foreach (SV_DEKORY as $nm => $sl): ?><label><input type="radio" name="dekor" value="<?= $e($nm) ?>"<?= sv_norm($r['dekor']) === sv_norm($nm) || ($r['dekor'] === '' && mb_stripos($r['popis'], $nm) !== false) ? ' checked' : '' ?> required disabled><img src="https://bezpecne-dvere.cz/userFiles/barva-dveri/premium60/ctverce/premium-60-<?= $sl ?>.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><?= $e($nm) ?></span></label><?php endforeach; ?></div></div>
             <div class="ndg" data-pro="dvere zarubne" style="display:none"><span class="lb">Strana</span><div class="seg"><?php foreach (['levé' => 'Levé', 'pravé' => 'Pravé'] as $v => $nm): ?><label><input type="radio" name="strana" value="<?= $v ?>" required disabled><?= $nm ?></label><?php endforeach; ?></div></div>
             <div class="ndg" data-pro="dvere" style="display:none"><span class="lb">Otevírání</span><div class="seg"><?php foreach (['dovnitř' => 'Dovnitř', 'ven' => 'Ven'] as $v => $nm): ?><label><input type="radio" name="smer" value="<?= $v ?>"<?= $v === 'dovnitř' ? ' checked' : '' ?> disabled><?= $nm ?></label><?php endforeach; ?></div></div>
-            <div class="ndg" data-pro="dvere zarubne prah" style="display:none"><span class="lb">Šířka</span><div class="seg"><?php foreach (['80', '90'] as $v): ?><label><input type="radio" name="sirka" value="<?= $v ?>" required disabled><?= $v ?> cm</label><?php endforeach; ?></div></div>
+            <div class="ndg" data-pro="dvere zarubne prah" style="display:none"><span class="lb">Šířka</span><div class="seg"><?php foreach (['80', '90'] as $v): ?><label><input type="radio" name="sirka" value="<?= $v ?>"<?= $tipS === $v ? ' checked' : '' ?> required disabled><?= $v ?> cm</label><?php endforeach; ?></div></div>
             <div class="ndg" data-pro="kovani" style="display:none"><span class="lb">Které kování</span><div class="kov"><?php foreach (SV_KOVANI as $kv): ?><label><input type="radio" name="kovani" value="<?= $e($kv) ?>" required disabled><span><?= $e($kv) ?></span></label><?php endforeach; ?></div></div>
           <?php endif; ?>
             <span class="lb">Poznámka</span><input type="text" name="poznamka" maxlength="500" value="<?= $e($r['poznamka']) ?>">
@@ -407,8 +510,8 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
           <form method="post" style="margin:4px 0"><input type="hidden" name="akce" value="odepsat"><input type="hidden" name="id" value="<?= $rid ?>"><input type="text" name="pozn_vydani" maxlength="300" placeholder="proč (poškozené, prodané bez objednávky…)"><button class="sec mini" onclick="return confirm('Odepsat kus #<?= $rid ?> ze skladu?')">Odepsat</button></form>
           <?php if ($admin): ?><form method="post"><input type="hidden" name="akce" value="smazat"><input type="hidden" name="id" value="<?= $rid ?>"><button class="red mini" onclick="return confirm('Smazat kus #<?= $rid ?>? (jen když byl zadaný omylem)')">🗑 Smazat (zadáno omylem)</button></form><?php endif; ?>
         </details>
-      </td></tr>
-  <?php endforeach; ?></table></div>
+      </div></div>
+  <?php endforeach; if ($oddil !== '') echo '</div>'; ?></div>
 <?php endif; ?></div>
 
 <?php if ($historie): ?><details class="box"><summary style="cursor:pointer;font-weight:600;font-size:18px">📋 Vydané a odepsané (<?= count($historie) ?>)</summary>
