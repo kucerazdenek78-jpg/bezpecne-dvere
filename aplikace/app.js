@@ -960,16 +960,15 @@
 
     // roční prohlídka (jen bezpečnostní / požární dveře)
     if (!intr) {
-    h += '<div class="card c-p"><h3>🗓 Roční prohlídka</h3>';
+    h += '<div class="card c-p"><h3>🗓 Servisní prohlídka</h3>';
     if (ni) {
       var dd = daysBetween(today(), ni);
       h += '<div class="status ' + (dd <= 30 ? 'warn' : 'info') + '"><span>🗓</span><div><b>Příští prohlídka ' + fmt(ni) + '</b>' + (dd === 0 ? 'dnes' : 'za ' + dd + ' dní') + '</div></div>' +
         '<div class="btns"><button class="b sm pri" data-act="prohlidka">Objednat prohlídku</button><a class="b sm" href="' + gcalHref(dv, ni) + '" target="_blank" rel="noopener">Připomenout v Google Kalendáři</a>' +
         '<a class="b sm" href="' + icsHref(dv, ni) + '" download="rocni-prohlidka-dveri.ics">Do jiného kalendáře (.ics)</a></div>';
     } else h += '<p class="small">Doplňte datum předání, ať víme, kdy je prohlídka.</p>';
-    h += '<p class="note">Všechny naše bezpečnostní dveře do bytu mají požární odolnost (PREMIUM 60 EI 60, ostatní EI 30). Pokud jsou ve vašem domě podle požárně bezpečnostního řešení požárním uzávěrem ' +
-      '(typicky vstupní dveře z bytu do společné chodby), kontroluje se jejich provozuschopnost jednou za rok (vyhláška č. 246/2001 Sb.). Zeptejte se ve svém SVJ nebo družstvu, jestli kontrolu zajišťuje dům – jinak ji rádi provedeme. ' +
-      'Prohlídka se hodí i kvůli seřízení a promazání.</p></div>';
+    h += '<p class="note">Nepovinná placená služba (1 000 Kč + doprava): dveře seřídíme, promažeme všechny pohyblivé části a ošetříme těsnění. Zapíšeme ji do servisní knížky jako provedenou údržbu. ' +
+      'Všechny naše bezpečnostní dveře do bytu mají požární odolnost (PREMIUM 60 EI 60, ostatní EI 30). Jestli se na ně ve vašem domě vztahuje povinná kontrola požárního uzávěru, určuje požárně bezpečnostní řešení domu – zeptejte se správce nebo SVJ. Pokud ji vyžaduje, uděláme vám i tuto povinnou kontrolu, je rovněž placená.</p></div>';
     }
 
     // servis
@@ -1098,13 +1097,13 @@
   function openInspection(dv) {
     var tok = doorToken(dv);
     if (tok) {
-      openDlg('<h2>Objednat roční prohlídku</h2><p class="small">Zkontrolujeme funkčnost dveří, seřídíme je a promažeme. Cenu vám sdělíme při domluvě termínu.</p><form class="form" id="inForm" novalidate>' +
+      openDlg('<h2>Objednat servisní prohlídku</h2><p class="small">Přijedeme, dveře seřídíme, promažeme všechny pohyblivé části a ošetříme těsnění. Cena 1 000 Kč + doprava za polovinu běžné ceny (Most 100 Kč, do 40 km od Mostu 125–500 Kč podle vzdálenosti, dál 8 Kč/km, Praha 2 000 Kč). Prohlídka je nepovinná.</p><form class="form" id="inForm" novalidate>' +
         contactLite(kontakt()) + '<label>Kdy se vám hodí<input name="termin" placeholder="např. příští týden dopoledne"></label>' +
         '<label class="chk"><input type="checkbox" name="protokol" value="ano"> <span>Potřebuji doklad o kontrole (např. pro SVJ)</span></label>' +
         '<label>Poznámka<textarea name="poznamka"></textarea></label>' + CONSENT + '<button class="b pri wide" type="submit">Objednat</button><p class="msg" role="status"></p></form>');
       return submitApi($('#inForm'), tok, 'prohlidka', function (o) { return 'Roční prohlídka dveří.' + (o.protokol === 'ano' ? ' Zákazník potřebuje doklad o kontrole (např. pro SVJ).' : '') + (o.poznamka ? ' ' + o.poznamka : ''); }, svOk);
     }
-    openDlg('<h2>Objednat roční prohlídku</h2><p class="small">Zkontrolujeme funkčnost dveří, seřídíme je a promažeme. Cenu vám sdělíme při domluvě termínu.</p><form class="form" id="inForm" novalidate>' +
+    openDlg('<h2>Objednat servisní prohlídku</h2><p class="small">Přijedeme, dveře seřídíme, promažeme všechny pohyblivé části a ošetříme těsnění. Cena 1 000 Kč + doprava za polovinu běžné ceny (Most 100 Kč, do 40 km od Mostu 125–500 Kč podle vzdálenosti, dál 8 Kč/km, Praha 2 000 Kč). Prohlídka je nepovinná.</p><form class="form" id="inForm" novalidate>' +
       contactFields(kontakt(), true) + '<label>Kdy se vám hodí<input name="termin" placeholder="např. příští týden dopoledne"></label>' +
       '<label class="chk"><input type="checkbox" name="protokol" value="ano"> <span>Potřebuji doklad o kontrole (např. pro SVJ)</span></label>' +
       '<label>Poznámka<textarea name="poznamka"></textarea></label>' + CONSENT + '<button class="b pri wide" type="submit">Objednat</button><p class="msg" role="status"></p></form>');
@@ -1114,7 +1113,7 @@
         poznamka: o.poznamka, jmeno: o.jmeno, prijmeni: o.prijmeni, telefon: o.telefon, email: o.email, adresa: o.adresa }, doorData(dv));
       return { cislo: cislo, data: data, hist: 'Objednávka roční prohlídky',
         predmet: 'Roční prohlídka z aplikace ' + cislo + ' – ' + doorInfo(dv).name + (dv.cislo ? ' – obj. ' + dv.cislo : '') + ' – ' + o.prijmeni,
-        telo: lines([['Číslo požadavku', cislo], ['Druh', 'Roční prohlídka (z aplikace)']].concat(doorLines(dv)).concat([['Doklad o kontrole', o.protokol === 'ano' ? 'ANO, zákazník potřebuje doklad' : 'ne'],
+        telo: lines([['Číslo požadavku', cislo], ['Druh', 'Servisní prohlídka (z aplikace)']].concat(doorLines(dv)).concat([['Doklad o kontrole', o.protokol === 'ano' ? 'ANO, zákazník potřebuje doklad' : 'ne'],
           ['Jméno', o.jmeno + ' ' + o.prijmeni], ['Telefon', o.telefon], ['E-mail', o.email], ['Adresa', o.adresa], ['Vhodný termín', o.termin], ['Poznámka', o.poznamka], ['Odesláno', new Date().toLocaleString('cs-CZ')]])) };
     }, function (x) { return '<h2>Objednáno ✓</h2><p>Číslo požadavku <b>' + esc(x.cislo) + '</b>. Ozveme se a domluvíme termín.</p><button class="b wide" onclick="this.closest(\'dialog\').close()">Zavřít</button>'; });
   }
