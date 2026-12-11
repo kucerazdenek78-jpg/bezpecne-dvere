@@ -156,7 +156,9 @@
   };
   /* údaje jen pro objednávku (podle papírových vzorů prodejce/objednavka-*.pdf, revize 10/2026) */
   MODELS.premium60.order = { frame: ['11,5 cm'], zaloha: 10000, zalohaLabel: 'Rezervace', extras: [
-    { id: 'klice', n: 'Klíče navíc', p: 400, type: 'qty' }] };
+    { id: 'klice', n: 'Klíče navíc', p: 400, type: 'qty' },
+    // 11. 12. 2026 (Zdeněk): expresní (odpolední) montáž dveří z volného skladu na centrále, 3 000 Kč, jen když zákazník chce termín mimo pořadí (když odpoledne montujeme kvůli našemu vytížení, neúčtuje se); ne v pátek. Skryté – ukáže ji sklad-centrala.js, když se zaškrtne „Vzít z volného skladu“.
+    { id: 'expres', n: 'Expresní montáž ze skladu (odpoledne, ne v pátek)', p: 3000, type: 'check', skryte: true }] };
   MODELS.extreme54.order = { frame: ['15 cm', '10 cm'], zaloha: 'sklad', zalohaLabel: 'Záloha', extras: [
     { id: 'klice', n: 'Klíče navíc', p: 400, type: 'qty' }] };
   MODELS.magnum56.order = { frame: ['15 cm', '9 cm'], zaloha: null, zalohaLabel: 'Záloha', openOut: true, extras: [
@@ -323,7 +325,7 @@
     var fr = $('#poFrame');
     fr.innerHTML = o.frame.map(function (f) { return radio('tl_zarubne', f, esc(f), 'pq-chip', o.frame.length === 1 ? ' checked' : ''); }).join('');
     $('#poExtras').innerHTML = (o.extras || []).map(function (x) {
-      if (x.type === 'check') return '<label class="pq-check"><input type="checkbox" name="x_' + x.id + '"> ' + esc(x.n) + ' <em class="po-p">+ ' + kc(x.p) + '</em></label>';
+      if (x.type === 'check') return '<label class="pq-check"' + (x.skryte ? ' hidden data-skryte="1"' : '') + '><input type="checkbox" name="x_' + x.id + '"> ' + esc(x.n) + ' <em class="po-p">+ ' + kc(x.p) + '</em></label>';
       if (x.type === 'qty') return '<label class="pq-f pq-f-short">' + esc(x.n) + ' (' + kc(x.p) + '/ks)<input name="x_' + x.id + '" inputmode="numeric" placeholder="0"></label>';
       if (x.type === 'amount') return '<div class="pq-grid2"><label class="pq-f">' + esc(x.n) + ' – popis<input name="x_' + x.id + '_text" placeholder="např. vybourání, zednické začištění"></label><label class="pq-f">Cena (Kč)<input name="x_' + x.id + '" inputmode="numeric" placeholder="0"></label></div>';
       if (x.type === 'choice') return '<div class="pq-block-in"><p class="pq-help" style="margin:0 0 .6rem">' + esc(x.n) + ' *</p><div class="pq-chips">' + x.opts.map(function (op) {

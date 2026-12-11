@@ -163,3 +163,23 @@ function sv_shoda_data(PDO $pdo, array $q): array {
   return ['ok' => true, 'dvere' => count($n['dvere']), 'zarubne' => count($n['zarubne']), 'kovani' => array_map(fn($p, $c) => ['popis' => $p, 'ks' => $c], array_keys($kov), array_values($kov)),
     'popis' => $n['dvere'] ? $n['dvere'][0]['popis'] : ''];
 }
+
+// 11. 12. 2026 (Zdeněk): expresní montáž ze skladu (+3 000 Kč, položka „Expresní montáž ze skladu…“ v objednávce) se NEPLÁNUJE NA PÁTEK.
+//   Na stránce dveří predani.php (box 📅 Termín montáže, pole montaz_dne) varování + potvrzení při uložení pátku. Volá se z lib/menu.php.
+function sv_predani_hook(): void {
+  static $hotovo = false; if ($hotovo) return; $hotovo = true;
+  if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') return;
+  $t = (string)($_GET['t'] ?? ''); if (!preg_match('/^[a-f0-9]{24}$/', $t)) return;
+  try {
+    $st = db()->prepare("SELECT data_json FROM zadosti WHERE typ='objednavka_interni' AND data_json LIKE ?");
+    $st->execute(['%"predani_token":"' . $t . '"%']); $d = json_decode((string)$st->fetchColumn(), true) ?: [];
+  } catch (Throwable $e) { return; }
+  $ex = false; foreach ((array)($d['polozky'] ?? []) as $p) if (is_array($p) && preg_match('/expresn/iu', (string)($p['co'] ?? ''))) $ex = true;
+  if (!$ex) return;
+  $js = "<script>(function(){var i=document.querySelector('input[name=montaz_dne]');if(!i)return;var w=document.createElement('div');w.style.cssText='margin:6px 0;padding:8px 10px;border-radius:8px;background:#fff0cc;color:#7a5200;font-weight:600';i.closest('p').insertAdjacentElement('afterend',w);"
+    . "function pa(){var d=i.value?new Date(i.value+'T12:00:00'):null;return !!(d&&d.getDay()===5);}"
+    . "function ukaz(){w.style.background=pa()?'#fde2e2':'#fff0cc';w.style.color=pa()?'#9b1c1c':'#7a5200';w.textContent=pa()?'⛔ Zákazník má EXPRESNÍ montáž ze skladu (příplatek 3 000 Kč) – ta se v pátek neplánuje. Vyber jiný den.':'⚡ Zákazník má expresní montáž ze skladu (odpoledne, příplatek 3 000 Kč) – ne v pátek.';}"
+    . "i.addEventListener('change',ukaz);i.addEventListener('input',ukaz);ukaz();"
+    . "if(i.form)i.form.addEventListener('submit',function(e){if(pa()&&!confirm('Expresní montáž ze skladu se v pátek neplánuje. Opravdu uložit pátek?'))e.preventDefault();});})();</script>";
+  ob_start(function ($html) use ($js) { $k = strrpos($html, '</body>'); return $k === false ? $html . $js : substr($html, 0, $k) . $js . substr($html, $k); });
+}
