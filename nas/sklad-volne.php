@@ -13,6 +13,8 @@
 //   a server smíšenou sestavu (např. dub + antracit) nepustí. Volně se kombinuje jen kování (černé / stříbrné zaoblené / stříbrné hranaté).
 //   Díly vydané s dveřmi mají sada = id dveří a „Vrátit na sklad“ dveří vrátí i je. Kusy skladem jde UPRAVIT (✏️): dekor, strana, šířka, kování, popis,
 //   poznámka; upraveno / upravil = kdo naposledy upravil. Přidávání „se zárubní“ při příjmu zrušeno (zárubeň má vlastní štítek).
+// 11. 12. 2026 (večer, Zdeněk): seznam kusů jako karty na všech šířkách (v tabulce se na širší obrazovce rozpadal); v ✏️ Upravit tlačítko
+//   „📸 Načíst štítek k tomuto kusu“: kód ze štítku jde do poznámky a ukáže se, jestli štítek sedí s kusem (převzít údaje jen tlačítkem).
 require __DIR__ . '/lib/start.php';
 if (pres_tunel()) {
   $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
@@ -225,7 +227,12 @@ tr.vybrany td{background:#fff8e0}
 .kov{display:flex;flex-direction:column;gap:6px;margin-top:4px}.kov label{border:1px solid #c9d1dc;border-radius:8px;padding:10px;cursor:pointer;color:#1b2430;font-size:15px}.kov input{display:none}.kov label:has(input:checked){background:#1f5fbf;color:#fff;border-color:#1f5fbf}
 .rych{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .upr .dek{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.upr .lb{font-size:13px;color:#4a5566;display:block;margin-top:8px}.upr input[type=text]{width:100%;box-sizing:border-box;padding:8px;border:1px solid #c9d1dc;border-radius:8px;font:inherit;margin:4px 0}
-@media(max-width:700px){.hide-m{display:none}#kusy tr{display:block;border-bottom:2px solid #d5dbe4;padding:6px 0}#kusy th{display:none}#kusy td{display:block;border:0;padding:4px 2px}#kusy td.hide-m{display:none}#kusy td:first-child{display:inline-block}#kusy td:nth-child(2){display:inline-block;vertical-align:top;max-width:80%}details.vyd{display:block;margin-top:4px}}
+#kusy,#kusy tbody{display:block}#kusy tr{display:block;border:1px solid #e4e8ee;border-radius:10px;padding:8px 10px;margin:0 0 10px}#kusy tr:first-child{display:none}
+#kusy td{display:block;border:0;padding:2px 0}#kusy td:first-child{display:inline-block;vertical-align:top;width:64px}#kusy td:nth-child(2){display:inline-block;vertical-align:top;width:calc(100% - 70px)}
+#kusy td:nth-child(3){font-size:12px;padding-left:64px}#kusy td:last-child{margin-top:6px}
+#kusy details.vyd{display:inline-block;vertical-align:top;margin:0 4px 4px 0}#kusy details.vyd[open]{display:block;max-width:640px;margin:6px 0}
+.stv{border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px}
+@media(max-width:700px){.hide-m{display:none}}
 </style></head><body><?php require_once __DIR__ . '/lib/menu.php'; bd_bar('sklad'); ?><main>
 <p class="mut" style="margin:0 0 8px"><a href="sklad.php">← Sklad dveří</a></p>
 <?php
@@ -280,6 +287,17 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     <button>Přidat na sklad</button>
   </form>
   <script>
+  // přečtení štítku z fotky (stejné pro přidání i pro „Načíst štítek k tomuto kusu“) → s = {druh, barva, strana (L/P), sirka, kod_produktu…}
+  window.svCti = async function (fl) {
+    var img = await createImageBitmap(fl), k = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    var fd = new FormData(); fd.append('akce', 'stitek'); fd.append('foto', c.toDataURL('image/jpeg', 0.88));
+    var r = await fetch('sklad-volne.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+    if (r.status === 401) throw new Error('Přihlášení vypršelo – obnov stránku.');
+    var j = await r.json(); if (!j.ok) throw new Error(j.chyba || 'Štítek nejde přečíst.');
+    return j.s;
+  };
+  window.svEsc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   (function () {
     var f = document.getElementById('fPridat'), rych = document.getElementById('rych');
     var NAB = { zamek: <?= json_encode(array_values(array_unique(array_merge(['Bezpečnostní vložka', 'Chytrý zámek tedee'], $zamkyTxt))), JSON_UNESCAPED_UNICODE) ?>, jine: <?= json_encode(array_values(array_unique(array_merge(['Práh'], $zamkyTxt))), JSON_UNESCAPED_UNICODE) ?> };
@@ -305,16 +323,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     document.getElementById('fStitek').onchange = async function () {
       var fl = this.files && this.files[0]; if (!fl) return;
       hlas('#fff0cc', '⏳ <b>Čtu štítek…</b> chvilku to trvá (pár sekund).');
-      try {
-        var img = await createImageBitmap(fl), s = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        var fd = new FormData(); fd.append('akce', 'stitek'); fd.append('foto', c.toDataURL('image/jpeg', 0.88));
-        var r = await fetch('sklad-volne.php', { method: 'POST', body: fd, credentials: 'same-origin' });
-        if (r.status === 401) throw new Error('Přihlášení vypršelo – obnov stránku.');
-        var j = await r.json();
-        if (!j.ok) { hlas('#fde2e2', '<b>Štítek nejde přečíst.</b> ' + esc(j.chyba || '')); return; }
-        vypln(j.s);
-      } catch (e) { hlas('#fde2e2', '<b>Chyba:</b> ' + esc(e.message || e)); }
+      try { vypln(await window.svCti(fl)); } catch (e) { hlas('#fde2e2', '<b>Štítek nejde přečíst.</b> ' + esc(e.message || e)); }
     };
     function vypln(s) {
       var co = [], chybi = [];
@@ -348,7 +357,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     usort($mZar, fn($a, $b) => ((int)$b['sada'] === $rid) <=> ((int)$a['sada'] === $rid));   // dřív navázaná zárubeň první ?>
     <tr id="kus<?= $rid ?>"<?= $vybrat === $rid ? ' class="vybrany"' : '' ?>><td><?= SV_DRUHY[$r['druh']][0] ?> <b>#<?= $rid ?></b></td>
       <td><b><?= $e(sv_popis($r, false)) ?></b><?php if ($r['druh'] === 'dvere'): ?><br><span class="chip <?= $mZar ? 'ok' : 'warn' ?>"><?= $mZar ? '✔ zárubeň do sady skladem (' . count($mZar) . ')' : '✖ zárubeň do sady skladem není' ?></span> <span class="chip <?= $mPrah ? 'ok' : 'warn' ?>"><?= $mPrah ? '✔ práh (' . count($mPrah) . ')' : '✖ práh není' ?></span><?php endif; ?><?= $r['poznamka'] !== '' ? '<br><span class="mut">' . $e($r['poznamka']) . '</span>' : '' ?><?= !empty($r['upraveno']) ? '<br><span class="mut">✏️ upraveno ' . $e(date('j. n. Y H:i', strtotime($r['upraveno']))) . ' · ' . $e($r['upravil']) . '</span>' : '' ?></td>
-      <td class="hide-m mut"><?= $e(date('j. n. Y', strtotime($r['pridano']))) ?><br><?= $e($r['pridal']) ?></td>
+      <td class="mut">přidáno <?= $e(date('j. n. Y', strtotime($r['pridano']))) ?> · <?= $e($r['pridal']) ?></td>
       <td>
         <details class="vyd"<?= $vybrat === $rid ? ' open' : '' ?>><summary class="btn mini">Vydat k objednávce</summary>
           <form method="post"><input type="hidden" name="akce" value="vydat"><input type="hidden" name="id" value="<?= $rid ?>">
@@ -381,6 +390,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
             <span class="lb">Co to je</span><input type="text" name="popis" maxlength="200" value="<?= $e($r['popis']) ?>" required>
           <?php endif; ?>
             <span class="lb">Poznámka</span><input type="text" name="poznamka" maxlength="500" value="<?= $e($r['poznamka']) ?>">
+            <?php if (in_array($r['druh'], ['dvere', 'zarubne', 'prah', 'kovani'], true)): ?><input type="file" class="stF" accept="image/*" capture="environment" style="display:none"><button type="button" class="sec mini stB" data-druh="<?= $e($r['druh']) ?>">📸 Načíst štítek k tomuto kusu</button><div class="stv" style="display:none"></div><?php endif; ?>
             <button class="mini">💾 Uložit změny</button></form>
         </details>
         <details class="vyd"><summary class="btn sec mini">…</summary>
@@ -397,6 +407,37 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     <td><?= SV_DRUHY[$h['druh']][0] ?? '' ?> #<?= (int)$h['id'] ?> <?= $e(sv_popis($h, false)) ?></td>
     <td><?php if ($h['stav'] === 'vydano'): ?>obj. <a href="kartoteka.php?id=<?= (int)$h['zadost_id'] ?>"><?= $e($zd['obj_cislo'] ?? $h['z_cislo'] ?? $h['zadost_id']) ?></a> <?= $e(trim(($zd['jmeno'] ?? '') . ' ' . ($zd['prijmeni'] ?? ''))) ?><?php else: ?><span class="chip warn">odepsáno</span><?php endif; ?><?= $h['pozn_vydani'] ? '<br><span class="mut">' . $e($h['pozn_vydani']) . '</span>' : '' ?></td>
     <td><form method="post"><input type="hidden" name="akce" value="vratit"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>"><button class="sec mini" onclick="return confirm('Vrátit kus #<?= (int)$h['id'] ?> zpět na volný sklad?')">↩️ Vrátit na sklad</button></form></td></tr><?php endforeach; ?></table></div></details><?php endif; ?>
+<script>
+// 📸 štítek k už zadanému kusu: kód do poznámky, porovnání se zadanými údaji; přepsat údaje jen tlačítkem „Převzít ze štítku“
+document.querySelectorAll('.stB').forEach(function (b) {
+  var f = b.form, inp = f.querySelector('.stF'), box = f.querySelector('.stv'), E = window.svEsc;
+  function hl(bg, h) { box.style.display = 'block'; box.style.background = bg; box.innerHTML = h; }
+  function vybrane(n) { var x = f.querySelector('input[name="' + n + '"]:checked'); return x ? x.value : ''; }
+  function zaskrtni(n, v) { var x = f.querySelector('input[name="' + n + '"][value="' + String(v).replace(/"/g, '') + '"]'); if (x) x.checked = true; return !!x; }
+  b.onclick = function () { inp.value = ''; inp.click(); };
+  inp.onchange = async function () {
+    var fl = inp.files && inp.files[0]; if (!fl) return;
+    hl('#fff0cc', '⏳ <b>Čtu štítek…</b>');
+    var s; try { s = await window.svCti(fl); } catch (e) { hl('#fde2e2', '<b>Štítek nejde přečíst.</b> ' + E(e.message || e)); return; }
+    var kod = s.kod_produktu || s.hlavni_kod || s.cislo_carovy_kod, pz = f.poznamka;
+    if (kod && pz.value.indexOf(kod) < 0) pz.value = (pz.value ? pz.value + ' · ' : '') + 'štítek ' + kod;
+    var druhy = { dvere: 'dveře', zarubne: 'zárubeň', prah: 'práh', kovani: 'kování', zamek: 'zámek', jine: 'jiné' }, d = b.getAttribute('data-druh'), roz = [], prevz = {};
+    if (s.druh && s.druh !== d) roz.push('na štítku je ' + (druhy[s.druh] || s.druh) + ', tady ' + druhy[d]);
+    if (d !== 'kovani') {
+      if (s.barva && s.barva !== vybrane('dekor')) { roz.push('barva: štítek ' + s.barva + ', zadáno ' + (vybrane('dekor') || '–')); prevz.dekor = s.barva; }
+      var st = s.strana === 'L' ? 'levé' : (s.strana === 'P' ? 'pravé' : '');
+      if (d !== 'prah' && st && st !== vybrane('strana')) { roz.push('strana: štítek ' + st + ', zadáno ' + (vybrane('strana') || '–')); prevz.strana = st; }
+      if (s.sirka && s.sirka !== vybrane('sirka')) { roz.push('šířka: štítek ' + s.sirka + ', zadáno ' + (vybrane('sirka') || '–')); if (s.sirka === '80' || s.sirka === '90') prevz.sirka = s.sirka; }
+    }
+    var info = '<div style="font-size:13px;margin-top:4px;opacity:.85">📄 ' + E(s.popis || '(popis nečitelný)') + (kod ? ' · kód ' + E(kod) : '') + '</div>';
+    if (!roz.length) hl('#d9f2e0', '✅ <b>Štítek sedí s tímto kusem.</b>' + (kod ? ' Kód jsem dal do poznámky.' : '') + info + '<div style="font-size:13px;margin-top:4px">Klepni na „💾 Uložit změny“.</div>');
+    else {
+      hl('#fff0cc', '⚠ <b>Štítek se liší od zadaného:</b><br>' + E(roz.join(' · ')) + info + (Object.keys(prevz).length ? '<div style="margin-top:6px"><button type="button" class="mini stP">Převzít ze štítku</button> <span style="font-size:13px">nebo nech, jak jsi zadal ručně</span></div>' : '') + '<div style="font-size:13px;margin-top:4px">Kód je v poznámce, ulož „💾 Uložit změny“.</div>');
+      var p = box.querySelector('.stP'); if (p) p.onclick = function () { Object.keys(prevz).forEach(function (k) { zaskrtni(k, prevz[k]); }); hl('#d9f2e0', '✅ Převzato ze štítku. Zkontroluj a klepni na „💾 Uložit změny“.'); };
+    }
+  };
+});
+</script>
 <script>document.querySelectorAll('select[name=zadost_id]').forEach(function (s) {
   var k = s.form.querySelector('.kovsel'); if (!k) return;
   function nastav() { var o = s.options[s.selectedIndex], v = o ? o.getAttribute('data-kov') : '0'; k.value = (v && k.querySelector('option[value="' + v + '"]')) ? v : '0'; }
