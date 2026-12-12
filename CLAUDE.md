@@ -59,8 +59,11 @@ ať je všechno aktuální** (pravidlo od Zdenka 11. 10. 2026):
 - **Papírové objednávky** `prodejce/objednavka-*.pdf` (právní text, zhotovitel, příplatky): po nahrazení spustit
   `python3 tools/aktualizace_predloh.py` → propíše smluvní ujednání a řádek zhotovitele do `poptavka-pdf.js`.
   Změněné ceny/příplatky/zálohy ručně přenést do `MODELS` a `MODELS.*.order` v `poptavka-dvere.js`.
-- **Předávací list** `prodejce/predavaci-list.pdf`: web ho vyplňuje přímo z tohoto souboru. Po změně spustit
-  `python3 tools/aktualizace_predloh.py --check`; když hlásí posunutá políčka, upravit souřadnice ve funkci `buildHandover`.
+- **Předávací list** `prodejce/predavaci-list.pdf`: web ho vyplňuje přímo z tohoto souboru. Od 12. 12. 2026 (Zdeněk: zákazníci list nečtou a dveře neregistrují)
+  je to vizuální verze z `tools/predavaci-list/pl.html`: velký QR „Moje dveře“ v oranžovém rámečku (bonus až +12 měsíců, 3 kroky, recenze Google QR, 6 dlaždic co je v aplikaci),
+  péče jako 3 piktogramy, kontakt, rámeček předání s **předávacím QR 74 pt** (dříve 56 pt) vpravo dole. Změna: upravit `pl.html`, spustit `python3 tools/predavaci-list/pdf.py`
+  (vypíše souřadnice), přenést je do objektu `PL` v `poptavka-pdf-nova.js` **i** `poptavka-pdf.js` (stejný kód) a do `PL_POLICKA`, zvýšit `?v=` u šablony v `preparePL` a u JS v HTML,
+  pak `python3 tools/aktualizace_predloh.py --check`. Texty o bonusu/prodloužení musí sedět s `podminky-prodlouzeni-zaruky.html`.
 - **Voucher Doporuč a získej** `prodejce/voucher-doporuc-a-ziskej.pdf`: objednávka do něj dopíše jméno zákazníka („Doporučuje“)
   a přiloží ho jen zákazníkovi (e-mail s objednávkou), do `VOUCHER_PLATI_DO` (2026-12-31) v `poptavka-pdf.js`. Při změně akce/voucheru upravit
   datum a spustit `--check` (hlídá polohu políček).

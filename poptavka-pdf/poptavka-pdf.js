@@ -250,7 +250,7 @@
     plReady = (window.PDFLib ? Promise.resolve() : loadScript(BASE + 'pdf-lib.min.js'))
       .then(function () { return window.fontkit ? null : loadScript(BASE + 'fontkit.umd.min.js'); })
       .then(function () {
-        return Promise.all([fetch(new URL('../prodejce/predavaci-list.pdf', BASE).href + '?v=20261025'), fetch(BASE + 'Inter-Bold.ttf'), fetch(BASE + 'Inter-Regular.ttf')])
+        return Promise.all([fetch(new URL('../prodejce/predavaci-list.pdf', BASE).href + '?v=20261212'), fetch(BASE + 'Inter-Bold.ttf'), fetch(BASE + 'Inter-Regular.ttf')])
           .then(function (rs) { rs.forEach(function (r) { if (!r.ok) throw new Error('pl'); }); return Promise.all(rs.map(function (r) { return r.arrayBuffer(); })); });
       });
     plReady.catch(function () { plReady = null; });
@@ -272,13 +272,20 @@
     if (k === 'securido65') return extra ? (6 + extra) + ' + 2 montážní' + tail : '6 + 2 montážní';
     return '';
   }
-  function buildHandover(d) {
+  /* o (volitelné, online předání s podpisem): { datum, zarukaDo (YYYY-MM-DD), montaznik, vyhrady, podpisZak, podpisZhot (PNG data URL) }
+     Předloha prodejce/predavaci-list.pdf (verze 12/2026) vzniká z tools/predavaci-list/pl.html; souřadnice PL vypíše tools/predavaci-list/pdf.py
+     (pt od horního okraje: [x, účaří, max. šířka]; QR: [x, horní okraj, strana]). Při změně předlohy upravit PL a PL_POLICKA v tools/aktualizace_predloh.py. */
+  var PL = { model: [130, 151.9, 155], cislo: [386, 151.9, 161], datum: [114, 171.9, 171], zaruka: [393, 171.9, 154], klice: [100, 191.9, 185], predal: [393, 191.9, 154],
+    obj: [36, 214.5, 524], vyhrady: [142, 758.6, 310], misto: [47, 784, 124], podpisZhot: [186.9, 126], podpisZak: [327, 126], podpisLinka: 787.2, jmeno: [327, 797.6, 126],
+    qrMoje: [56.5, 248.8, 116], qrPredani: [475.9, 727, 74] };
+  function buildHandover(d, o) {
+    o = o || null;
     return preparePL().then(function (b) {
       var L = window.PDFLib;
       return L.PDFDocument.load(b[0]).then(function (pdf) {
         pdf.registerFontkit(window.fontkit);
         return Promise.all([pdf.embedFont(b[1], { subset: true }), pdf.embedFont(b[2], { subset: true })]).then(function (f) {
-          var page = pdf.getPages()[0], H = page.getHeight(), col = L.rgb(0.07, 0.24, 0.15);
+          var page = pdf.getPages()[0], H = page.getHeight(), col = L.rgb(0.05, 0.11, 0.24);
           // text do pole: x, baseline (y od horního okraje v pt), max. šířka – písmo se zmenší, aby se vešlo
           function put(text, x, yTop, maxW, size, regular) {
             if (!text) return;
@@ -287,48 +294,54 @@
             while (fnt.widthOfTextAtSize(text, sz) > maxW && text.length > 3) text = text.slice(0, -2) + '…';
             page.drawText(text, { x: x, y: H - yTop, size: sz, font: fnt, color: col });
           }
-          // nadpis „PŘEDÁVACÍ LIST“ → „PŘEDÁVACÍ A ZÁRUČNÍ LIST“ (přemaže původní nápis vpravo nahoře) + věta o záručním listu nad poli pro podpisy
-          page.drawRectangle({ x: 440, y: H - 47, width: 140, height: 14, color: L.rgb(1, 1, 1) });
-          (function () { var t = 'PŘEDÁVACÍ A ZÁRUČNÍ LIST', sz = 7.5, w = f[0].widthOfTextAtSize(t, sz); page.drawText(t, { x: 559 - w, y: H - 43.5, size: sz, font: f[0], color: L.rgb(0.07, 0.24, 0.15) }); })();
-          put('Tento list slouží zároveň jako záruční list.', 51, 719, 400, 8, false);
+          function pole(k, text, size, regular) { var p = PL[k]; put(text, p[0], p[1], p[2], size, regular); }
           var prov = [d.model, d.odstin].filter(Boolean).join(' · ');   // jen model a barva
-          put(prov, 136, 216.5, 148);                    // Model a provedení
-          put(d.obj_cislo, 389, 216.5, 154);             // Číslo objednávky
-          put(keysText(d), 103, 267.5, 181);             // Počet klíčů
+          /* objednávka s více položkami (dveře do domu / interiér, nabidka.js): model a odstín z položek dveří, bez kování, dopravy a slev */
+          if (!d.odstin && d.kategorie && d.kategorie !== 'byt' && d.polozky && !d.rozpocet) {
+            var pz = d.polozky.filter(function (p) { return p.nazev && p.kovani_id == null; }).map(function (p) { return (p.ks > 1 ? p.ks + '× ' : '') + p.nazev + (p.odstin && p.nazev.indexOf(p.odstin) < 0 ? ' ' + p.odstin : ''); });
+            if (pz.length) prov = pz.join(', ');
+          }
+          pole('model', prov);
+          pole('cislo', d.obj_cislo);
+          pole('klice', keysText(d));
           var adr = [d.ulice, [d.psc, d.mesto].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-          put(adr, 51, 754, 150, 8, true);               // Místo (datum doplní montážník)
-          put((d.jmeno + ' ' + d.prijmeni).trim(), 392, 782, 150, 8, true);   // pod „Objednatel (podpis)“
-          put('Objednávka ' + d.obj_cislo + (d.prodavac ? ' · prodavač ' + d.prodavac : '') + (d.telefon ? ' · tel. ' + d.telefon : ''), 49.5, 290, 490, 7, true);
-          // QR „Moje dveře“ (záruka, servis, registrace) pro zákazníka: nahradí v kartě „Zaregistrujte své dveře“ původní QR registrace
+          var cz = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? (+m[3]) + '. ' + (+m[2]) + '. ' + m[1] : ''; };
+          var sigsDone = Promise.resolve();
+          if (o) {
+            pole('datum', cz(o.datum));                                   // Datum předání
+            pole('zaruka', cz(o.zarukaDo));                               // Základní záruka do
+            pole('predal', o.montaznik);                                  // Předal (montážník)
+            pole('vyhrady', o.vyhrady, 8.5, true);                        // Výhrady
+            var sigs = [];
+            function sig(url, p) { if (!url) return; sigs.push(pdf.embedPng(url).then(function (im) {
+              var sc = Math.min(p[1] / im.width, 28 / im.height); page.drawImage(im, { x: p[0] + (p[1] - im.width * sc) / 2, y: H - PL.podpisLinka + 1.5, width: im.width * sc, height: im.height * sc }); })); }
+            sig(o.podpisZhot, PL.podpisZhot); sig(o.podpisZak, PL.podpisZak);
+            sigsDone = Promise.all(sigs);
+          }
+          pole('misto', o && o.datum ? [d.mesto, cz(o.datum)].filter(Boolean).join(', ') : adr, 8, true);   // Místo (datum doplní montážník)
+          // jméno objednatele za popisek „Objednatel (podpis)“
+          (function () { var p = PL.jmeno, w = f[1].widthOfTextAtSize('Objednatel (podpis)', 7.8) + 5; put((((d.jmeno || '') + ' ' + (d.prijmeni || '')).trim()), p[0] + w, p[1], p[2] - w, 7.8, false); })();
+          pole('obj', 'Objednávka ' + d.obj_cislo + (d.z_nabidky ? ' dle nabídky ' + d.z_nabidky : '') + (d.rozpocet ? ' · rozpočet' + (d.rozpocet.cislo ? ' č. ' + d.rozpocet.cislo : ' v příloze objednávky') : '') + (d.prodavac ? ' · prodavač ' + d.prodavac : '') + (d.telefon ? ' · tel. ' + d.telefon : ''), 7, true);
+          // QR „Moje dveře“ (záruka, bonus, servis) pro zákazníka: velký v oranžovém rámečku, nahradí zástupný QR registrace
           var pm = (d.zakaznik_token && window.BDPlatba && window.BDPlatba.mojeUrl)
             ? pdf.embedPng(window.BDPlatba.png(window.BDPlatba.mojeUrl(d.zakaznik_token), 600)).then(function (qimg) {
-                page.drawRectangle({ x: 49, y: H - 602, width: 74, height: 74, color: L.rgb(1, 1, 1) });
-                page.drawImage(qimg, { x: 49, y: H - 602, width: 74, height: 74 });
+                var q = PL.qrMoje;
+                page.drawRectangle({ x: q[0] - 1, y: H - q[1] - q[2] - 1, width: q[2] + 2, height: q[2] + 2, color: L.rgb(1, 1, 1) });
+                page.drawImage(qimg, { x: q[0], y: H - q[1] - q[2], width: q[2], height: q[2] });
               })
             : Promise.resolve();
           return pm.then(function () {
-          // 2. strana jen pro montážníka: QR kód „předání díla“ (po načtení v přihlášené kartotéce zapíše předání, začátek záruky a odepíše dveře ze skladu)
+          // QR „předání díla“ pro montážníka: vpravo dole v rámečku předání (od 12/2026 74 pt místo 56 pt, lépe se načítá). Po načtení v přihlášené kartotéce zapíše předání,
+          // začátek záruky a odepíše dveře ze skladu. Zákazník se přes něj bez přihlášení nedostane. List se tiskne jen na 1 stranu.
           if (d.predani_token && window.BDPlatba && window.BDPlatba.predaniUrl) {
             return pdf.embedPng(window.BDPlatba.png(window.BDPlatba.predaniUrl(d.predani_token), 600)).then(function (img) {
-              var p2 = pdf.addPage([page.getWidth(), H]), W = page.getWidth(), ink = L.rgb(0.1, 0.1, 0.1), y = 70;
-              function t2(text, size, bold, color) { if (!text) return; p2.drawText(text, { x: 56, y: H - y, size: size, font: bold ? f[0] : f[1], color: color || ink }); y += size + 8; }
-              t2('PŘEDÁNÍ DÍLA – POUZE PRO MONTÁŽNÍKA', 11, true, col); y += 6;
-              t2('Objednávka ' + d.obj_cislo, 22, true); y += 4;
-              t2(((d.jmeno || '') + ' ' + (d.prijmeni || '')).trim(), 13, false);
-              t2([d.ulice, [d.psc, d.mesto].filter(Boolean).join(' ')].filter(Boolean).join(', '), 11, false);
-              t2([d.model, d.odstin, d.kovani, d.otevirani].filter(Boolean).join(' · '), 10, false);
-              y += 18;
-              p2.drawImage(img, { x: (W - 250) / 2, y: H - y - 250, width: 250, height: 250 }); y += 270;
-              t2('Po dokončení montáže a předání dveří zákazníkovi:', 12, true); y += 2;
-              t2('1. Naskenujte QR kód telefonem (jste-li přihlášen do kartotéky).', 11, false);
-              t2('2. Zkontrolujte datum předání a potvrďte tlačítkem „Potvrdit předání“.', 11, false);
-              t2('3. Do kartotéky se zapíše datum předání a začátek záruky; dveře se odepíší ze skladu.', 11, false);
-              y += 10;
-              t2('Tento list zákazníkovi nepředávejte. QR kód je neveřejný a bez přihlášení do kartotéky nefunguje.', 9.5, false, L.rgb(0.55, 0.1, 0.1));
-              return pdf.save();
+              var q = PL.qrPredani;
+              page.drawRectangle({ x: q[0] - 1, y: H - q[1] - q[2] - 1, width: q[2] + 2, height: q[2] + 2, color: L.rgb(1, 1, 1) });
+              page.drawImage(img, { x: q[0], y: H - q[1] - q[2], width: q[2], height: q[2] });
+              return sigsDone.then(function () { return pdf.save(); });
             });
           }
-          return pdf.save();
+          return sigsDone.then(function () { return pdf.save(); });
           });
         });
       });

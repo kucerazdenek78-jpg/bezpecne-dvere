@@ -26,9 +26,9 @@ ZACATEK, KONEC = 'Zhotovitel se zavazuje', 'naleznete na www.bezpecne-dvere.cz.'
 ODSTAVCE = ['Práva z vadného plnění', 'Nedílnou součástí', 'Byla-li tato objednávka', 'K mimosoudnímu řešení']
 
 # kde web dopisuje údaje do předávacího listu: popisek → (xMin, yMin) v pt, tolerance 3 pt
-PL_POLICKA = {
-    'Model': (49.5, 208.8), 'objednávky': (331.9, 208.8), 'Počet': (49.5, 259.8),
-    'Místo': (50.2, 761.5), 'Objednatel': (392.2, 761.5),
+PL_POLICKA = {   # předloha 12/2026 (tools/predavaci-list/pl.html), souřadnice PL v poptavka-pdf*.js
+    'Model': (47.0, 140.9), 'objednávky': (331.2, 140.9), 'Počet': (47.0, 180.7),
+    'Místo': (46.7, 787.5), 'Objednatel': (327.0, 787.5),
 }
 
 
@@ -72,7 +72,7 @@ def _kontrola(soubor, policka, min_y=0):
 
 
 def kontrola_predavaci_list():
-    return _kontrola('predavaci-list.pdf', PL_POLICKA.items(), 150) + _kontrola('voucher-doporuc-a-ziskej.pdf', VOUCHER_POLICKA)
+    return _kontrola('predavaci-list.pdf', PL_POLICKA.items(), 100) + _kontrola('voucher-doporuc-a-ziskej.pdf', VOUCHER_POLICKA)
 
 
 def main():
