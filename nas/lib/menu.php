@@ -6,6 +6,9 @@
 //   24. 11. 2026: objednávka z nabídky na byt přenáší patro, zeď, tloušťku zdi a fakturační údaje (bd_odkazy)
 //   30. 11. 2026: ⚙️ Správa → 📷 Fotky dveří (reklama); na stránce dveří predani.php box „📷 Fotky z předání“ (lib/predani-foto.php)
 //   26. 11. 2026: objednávka z nabídky na byt – do kontroly přidat počet dveří v nabídce a jejich přehled (pol_count / pol_prehled)
+//   1. 12. 2026: „📷 Předání dveří (QR)“ jen v mobilní aplikaci (bd-qr-app)
+//   1. 12. 2026: ⚙️ Správa → 🔑 Objednávky klíčů (klice.php); na stránce dveří predani.php box „🔑 Klíče navíc“, na úvodu box „🔑 Klíče navíc k objednání“ (lib/predani-klice.php)
+//   1. 12. 2026: 🛠 Požadavky → ✅ Předané dveře (predane.php) – seznam předaných dveří se zárukou
 // Když se cokoli nepovede, načte původní menu beze změny.
 $__src = __DIR__ . '/../zaloha-20261112-menu/menu.php';
 $__kod = (string)@file_get_contents($__src);
@@ -55,6 +58,36 @@ $__kotva = "      ['uzivatele.php', ";
 if ($__kod !== '' && strpos($__kod, 'fotky-reklama.php') === false && substr_count($__kod, $__kotva) === 1) {
   $__kod = str_replace($__kotva, "      ['fotky-reklama.php', 'Fotky dveří (reklama)', 'fotkyreklama', '📷'],\n" . $__kotva, $__kod);
 }
+// 1. 12. 2026: do ⚙️ Správa přidat 🔑 Objednávky klíčů (klice.php) – klíče navíc zapsané při předání dveří
+$__kotva = "      ['uzivatele.php', ";
+if ($__kod !== '' && strpos($__kod, 'klice.php') === false && substr_count($__kod, $__kotva) === 1) {
+  $__kod = str_replace($__kotva, "      ['klice.php', 'Objednávky klíčů', 'klice', '🔑'],\n" . $__kotva, $__kod);
+}
+// 1. 12. 2026: položka „📷 Předání dveří (QR)“ jen v nainstalované aplikaci na telefonu / tabletu (Zdeněk); na počítači a v běžném prohlížeči se schová.
+// Řeší se stylem a třídou bd-qr na <html> (nastaví ji skript, když je stránka v režimu aplikace a zařízení má dotykovou obrazovku). Vkládá se před styl lišty (kotva bd-menu-posun).
+$__kotva = "  echo '<style>/*bd-menu-posun*/";
+if ($__kod !== '' && strpos($__kod, 'bd-qr-app') === false && substr_count($__kod, $__kotva) === 1) {
+  $__kod = str_replace($__kotva, <<<'BDQR'
+  echo '<style>/*bd-qr-app*/html:not(.bd-qr) .bdbar a[href="servis.php?sken=1"]{display:none!important}</style><script>(function(){try{var m=function(q){return !!(window.matchMedia&&matchMedia(q).matches)};if((m("(display-mode: standalone)")||m("(display-mode: fullscreen)")||navigator.standalone===true)&&m("(pointer: coarse)"))document.documentElement.classList.add("bd-qr")}catch(e){}})();</script>';
+
+BDQR . $__kotva, $__kod);
+}
+// 1. 12. 2026: do 🛠 Požadavky přidat ✅ Předané dveře (predane.php) – seznam předaných dveří se zárukou a číslem objednávky (vidí všichni přihlášení)
+$__kotva = "      ['poukazy.php', 'Poukazy', 'poukazy', '🎁'],";
+if ($__kod !== '' && strpos($__kod, 'predane.php') === false && substr_count($__kod, $__kotva) === 1) {
+  $__kod = str_replace($__kotva, $__kotva . "\n      ['predane.php', 'Předané dveře', 'predane', '✅'],", $__kod);
+}
+// 1. 12. 2026: do ⚙️ Správa přidat ✉️ Hromadné e-maily (rozesilky.php) – rozesílky zákazníkům s filtrem, šablony, odhlášení (lib/rozesilky.php)
+$__kotva = "      ['uzivatele.php', ";
+if ($__kod !== '' && strpos($__kod, 'rozesilky.php') === false && substr_count($__kod, $__kotva) === 1) {
+  $__kod = str_replace($__kotva, "      ['rozesilky.php', 'Hromadné e-maily', 'rozesilky', '✉️'],\n" . $__kotva, $__kod);
+}
+// 12. 12. 2026: jednotný vzhled stránek kartotéky (modrá hlavička, oddíly s ikonami, karty) jako Sklad / Volný sklad / Dodavatel – lib/vzhled-kartoteka.php.
+//   Jen vzhled (CSS + skript, který přidá třídy a přesune nadpis s popisem do hlavičky). Vypnutí: přejmenovat lib/vzhled-kartoteka.php; porovnání: ?vzhled=puvodni
+$__kotva = "  if (\$jeAdmin) bd_instalace_tlacitko();";
+if ($__kod !== '' && strpos($__kod, 'bdv_vzhled') === false && substr_count($__kod, $__kotva) === 1) {
+  $__kod = str_replace($__kotva, "  if (is_file(__DIR__ . '/vzhled-kartoteka.php')) { try { require_once __DIR__ . '/vzhled-kartoteka.php'; bdv_vzhled((string)\$skut, (string)\$akL); } catch (Throwable \$__e) {} }\n" . $__kotva, $__kod);
+}
 if ($__kod !== '' && $__kod !== $__puv) {
   $__tmp = __DIR__ . '/menu-' . getmypid() . '.tmp';
   if (@file_put_contents($__tmp, $__kod) === strlen($__kod)) { require $__tmp; @unlink($__tmp); }
@@ -70,4 +103,30 @@ if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'servis.php' && isset(
 // 30. 11. 2026: na stránce dveří (predani.php) box „📷 Fotky z předání“ – štítek s QR kódem a hotové dveře (lib/predani-foto.php)
 if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'predani.php' && is_file(__DIR__ . '/predani-foto.php')) {
   try { require_once __DIR__ . '/predani-foto.php'; pf_hook(); } catch (Throwable $__e) {}
+}
+// 1. 12. 2026: na stránce dveří (predani.php) box „🔑 Klíče navíc“ pod Fotkami z předání – zápis klíče k objednání + fotka karty od vložky (lib/predani-klice.php)
+if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'predani.php' && is_file(__DIR__ . '/predani-klice.php')) {
+  try { require_once __DIR__ . '/predani-klice.php'; pk_hook(); } catch (Throwable $__e) {}
+}
+// 1. 12. 2026: na úvodní stránce (index.php) box „🔑 Klíče navíc k objednání“, dokud nějaký klíč čeká na objednání (lib/predani-klice.php)
+if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'index.php' && is_file(__DIR__ . '/predani-klice.php')) {
+  try { require_once __DIR__ . '/predani-klice.php'; pk_uvod_hook(); } catch (Throwable $__e) {}
+}
+// 11. 12. 2026: na stránce Sklad (sklad.php) nahoře tlačítko „📷 Čtečka kódů ze štítků“ (sklad-kody.php) – kontrola vyzvedávaných dílů podle čárových kódů; u převzetí přes QR rovnou pro daný list
+if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'sklad.php' && !isset($_GET['davka']) && is_file(__DIR__ . '/../sklad-kody.php')) {
+  $__l = isset($_GET['prevzit']) ? 'sklad-kody.php?list=' . (int)$_GET['prevzit'] : 'sklad-kody.php';
+  echo '<script>document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector("main");if(m)m.insertAdjacentHTML("afterbegin",' . json_encode('<div class="box nop" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><a class="btn" style="background:#7c3aed" href="' . $__l . '">📷 Čtečka kódů ze štítků</a><span class="mut">Kontrola vyzvedávaných dveří, zárubní, prahů a kování podle čárových kódů.</span></div>', JSON_UNESCAPED_UNICODE) . ')});</script>';
+  unset($__l);
+}
+// 11. 12. 2026: 🏬 Volný sklad na centrále (sklad-volne.php, lib/sklad-volne.php) – na sklad.php box pod čtečkou kódů + štítek „📦 máme na centrále“ u objednávek,
+//   na detailu objednávky / nabídky (kartoteka.php?id=) box, co k ní šlo z volného skladu, nebo upozornění „Tyhle dveře máme skladem na centrále“
+if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'sklad.php' && !isset($_GET['davka']) && !isset($_GET['prevzit']) && is_file(__DIR__ . '/sklad-volne.php')) {
+  try { require_once __DIR__ . '/sklad-volne.php'; sv_sklad_hook(); } catch (Throwable $__e) {}
+}
+if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'kartoteka.php' && isset($_GET['id']) && ctype_digit((string)$_GET['id']) && is_file(__DIR__ . '/sklad-volne.php')) {
+  try { require_once __DIR__ . '/sklad-volne.php'; sv_obj_hook((int)$_GET['id']); } catch (Throwable $__e) {}
+}
+// 11. 12. 2026: expresní montáž ze skladu (+3 000 Kč) – na stránce dveří predani.php varování, když se termín montáže dá na pátek (lib/sklad-volne.php)
+if (basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) === 'predani.php' && is_file(__DIR__ . '/sklad-volne.php')) {
+  try { require_once __DIR__ . '/sklad-volne.php'; sv_predani_hook(); } catch (Throwable $__e) {}
 }
