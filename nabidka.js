@@ -414,6 +414,7 @@
     var it = (e.clipboardData && e.clipboardData.items) || [], blob = null;
     for (var x = 0; x < it.length; x++) if (it[x].kind === 'file' && /^image\//.test(it[x].type)) { blob = it[x].getAsFile(); break; }
     if (!blob) return;
+    if (fotoCil) { e.preventDefault(); fotoPridej([blob]); return; }   /* kliknuto do boxu Fotky a obrázky k nabídce */
     var dvere = []; st.rows.forEach(function (r, i) { if (r.typ !== 'kovani') dvere.push(i); });
     var i = dvere.indexOf(imgRow) >= 0 ? imgRow : (dvere.length === 1 ? dvere[0] : -1);
     if (i < 0) return;                       /* víc položek a žádná vybraná – nehádat */
@@ -715,8 +716,8 @@
   function buildOwn(d) {
     var P = window.PoptavkaPDF; if (!P || !P.prepare) return Promise.reject(new Error('pdf'));
     var imgJobs = st.rows.map(function (r) { return Promise.all([toJpeg(r.imgData || r.img, 600), (r.shadeImg && r.shadeImg.indexOf('color:') !== 0) ? toJpeg(r.shadeImg, 120) : Promise.resolve(null), toJpeg(r.imgData2, 600)]); });
-    return Promise.all([P.prepare(), toJpeg('logo.jpg', 600), Promise.all(imgJobs)]).then(function (res) {
-      var fonts = res[0], lg = res[1], ims = res[2];
+    return Promise.all([P.prepare(), toJpeg('logo.jpg', 600), Promise.all(imgJobs), Promise.all((st.foto || []).map(function (f) { return toJpeg(f.data, 1200).then(function (j) { if (j) j.popis = f.popis || ''; return j; }); }))]).then(function (res) {
+      var fonts = res[0], lg = res[1], ims = res[2]; ims.foto = res[3].filter(Boolean);
       var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
       doc.addFileToVFS('Inter-Regular.ttf', fonts[0]); doc.addFont('Inter-Regular.ttf', 'Inter', 'normal');
       doc.addFileToVFS('Inter-Bold.ttf', fonts[1]); doc.addFont('Inter-Bold.ttf', 'Inter', 'bold');
@@ -838,6 +839,7 @@
         if (d.termin_text) para('Termín dodání / montáže: ' + d.termin_text, 9.2, [15, 42, 28], 4.2);
       }
       if (d.poznamka) { section('Poznámka'); para(d.poznamka, 9.5, [15, 42, 28], 4.4); }
+      fotoPdf(doc, ims.foto || [], { section: section, ensure: ensure, font: font, M: M, W: W, CW: CW, PALE: PALE, MUTED: MUTED, gy: function () { return y; }, sy: function (v) { y = v; } });
 
       /* bonus Moje dveře */
       if ((d.kategorie === 'byt' || d.kategorie === 'dum') && bonusOn()) {   /* od 17. 11. 2026 i dveře do domu (Zdeněk: stejně jako u dveří do bytu) */
@@ -1012,6 +1014,73 @@
     });
   });
 
+  /* ── fotky a obrázky k nabídce / objednávce (Zdeněk 14. 12. 2026): libovolná fotka nebo obrázek (např. foto vchodu, vzor, nákres)
+     – nahrát (i víc najednou) nebo vložit Ctrl+V po kliknutí do boxu; zmenší se na 1600 px JPEG; v PDF oddíl „Fotky a obrázky“ s popiskem;
+     ukládá se i do rozpracované nabídky (st.foto → kSnap). Box se vkládá za pole Poznámka (nabidka-nova.html i objednavka-vice.html). */
+  var FOTO_MAX = 6, fotoCil = false;
+  st.foto = [];
+  function fotoBox() {
+    var b = $('#nbFoto'); if (b) return b;
+    var poz = form.querySelector('textarea[name="poznamka"]'), lab = poz && poz.closest('label'); if (!lab) return null;
+    b = document.createElement('div'); b.id = 'nbFoto'; b.className = 'pq-f'; b.tabIndex = 0;
+    b.style.cssText = 'margin:.2rem 0 1rem;padding:.7rem .8rem;border:1.5px dashed var(--gray-200,#d6ddd9);border-radius:10px;outline:none';
+    lab.parentNode.insertBefore(b, lab.nextSibling); return b;
+  }
+  function fotoRender() {
+    var b = fotoBox(); if (!b) return;
+    var plno = st.foto.length >= FOTO_MAX;
+    b.innerHTML = '<b>📷 Fotky a obrázky ' + (OBJ ? 'k objednávce' : 'k nabídce') + ' (volitelné, jdou do PDF)</b><br><small>Nahrajte fotku nebo obrázek, nebo klikněte sem a vložte ho Ctrl+V (např. foto vchodu, vzor dveří, nákres). Nejvýš ' + FOTO_MAX + ' obrázků; popisek se ukáže pod obrázkem.</small>' +
+      (st.foto.length ? '<div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem">' + st.foto.map(function (f, i) {
+        return '<div style="flex:0 1 190px;min-width:150px;padding:.45rem;border:1px solid var(--gray-200,#d6ddd9);border-radius:8px;background:#fff">' +
+          '<img src="' + esc(f.data) + '" alt="" style="display:block;width:100%;height:120px;object-fit:contain;background:#f2f4f3;border-radius:6px">' +
+          '<input data-fpopis="' + i + '" value="' + esc(f.popis || '') + '" maxlength="140" placeholder="popisek (nepovinné)" style="width:100%;margin-top:.35rem;font-size:.85rem;padding:.3rem .4rem;box-sizing:border-box">' +
+          '<button type="button" class="btn btn-outline" data-fdel="' + i + '" style="padding:.15rem .6rem;margin-top:.3rem">✕ Odebrat</button></div>';
+      }).join('') + '</div>' : '') +
+      (plno ? '<p class="pq-help" style="margin:.5rem 0 0">Víc obrázků už nejde – nějaký odeberte.</p>' : '<input type="file" accept="image/*" multiple data-ffile="1" style="display:block;margin-top:.55rem;max-width:100%">') +
+      '<p data-fmsg style="margin:.3rem 0 0;font-size:.85rem;color:#c0392b" hidden></p>';
+  }
+  function fotoPridej(list) {
+    var a = [].slice.call(list || []).filter(function (f) { return f && /^image\//.test(f.type || ''); });
+    var volno = FOTO_MAX - st.foto.length, msg = '';
+    if (a.length > volno) { msg = 'Přidáno jen ' + Math.max(0, volno) + ' – víc než ' + FOTO_MAX + ' obrázků nejde.'; a = a.slice(0, Math.max(0, volno)); }
+    Promise.all(a.map(function (f) {
+      return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { toJpeg(fr.result, 1600).then(ok); }; fr.onerror = function () { ok(null); }; fr.readAsDataURL(f); });
+    })).then(function (js) {
+      var bad = 0; js.forEach(function (j) { if (j) st.foto.push({ data: j.data, w: j.w, h: j.h, popis: '' }); else bad++; });
+      if (bad) msg = (msg ? msg + ' ' : '') + bad + ' soubor(y) se nepodařilo načíst jako obrázek (HEIC z iPhonu převeďte na JPG).';
+      fotoRender(); if (msg) { var m = document.querySelector('#nbFoto [data-fmsg]'); if (m) { m.textContent = msg; m.hidden = false; } }
+    });
+  }
+  /* PDF: 2 obrázky vedle sebe, popisek pod obrázkem */
+  function fotoPdf(doc, fotos, o) {
+    if (!fotos.length) return;
+    o.section('Fotky a obrázky');
+    var G = 5, CWi = (o.CW - G) / 2, MAXH = 72;
+    for (var i = 0; i < fotos.length; i += 2) {
+      var par = fotos.slice(i, i + 2), rowH = 0, cell = par.map(function (f) {
+        var r = Math.min(CWi / f.w, MAXH / f.h), w = f.w * r, h = f.h * r;
+        o.font('normal', 8.3); var cap = f.popis ? doc.splitTextToSize(f.popis, CWi).slice(0, 3) : [];
+        rowH = Math.max(rowH, h + (cap.length ? cap.length * 3.6 + 1.5 : 0)); return { f: f, w: w, h: h, cap: cap };
+      });
+      o.ensure(rowH + 4); var y = o.gy() - 1;
+      cell.forEach(function (c, n) {
+        var x = o.M + n * (CWi + G);
+        doc.setFillColor.apply(doc, o.PALE); doc.roundedRect(x, y, CWi, c.h, 2, 2, 'F');
+        doc.addImage(c.f.data, 'JPEG', x + (CWi - c.w) / 2, y, c.w, c.h);
+        if (c.cap.length) { o.font('normal', 8.3, o.MUTED); doc.text(c.cap, x, y + c.h + 3.6); }
+      });
+      o.sy(y + rowH + 5);
+    }
+  }
+  fotoRender();
+  document.addEventListener('focusin', function (e) { fotoCil = !!(e.target.closest && e.target.closest('#nbFoto')); });
+  document.addEventListener('click', function (e) {
+    fotoCil = !!(e.target.closest && e.target.closest('#nbFoto'));
+    var d = e.target.closest && e.target.closest('[data-fdel]');
+    if (d) { st.foto.splice(+d.dataset.fdel, 1); fotoRender(); }
+  });
+  document.addEventListener('change', function (e) { var t = e.target; if (t.dataset && t.dataset.ffile && t.files && t.files.length) fotoPridej(t.files); });
+  document.addEventListener('input', function (e) { var t = e.target; if (t.dataset && t.dataset.fpopis != null) { var f = st.foto[+t.dataset.fpopis]; if (f) f.popis = t.value.slice(0, 140); } });
   /* ── rozpracované: uložení bez odeslání (formulare.dvere.app/koncept.php, seznam v kartotéce → 📝 Rozpracované) ── */
   var KONC_URL = ((window.BDForm && window.BDForm.ENDPOINT) || 'https://formulare.dvere.app/odeslat.php').replace(/odeslat\.php.*$/, 'koncept.php');
   /* Kontrola čísla před odesláním (cislo.php?over=…): vrátí nové volné číslo, když je to zadané obsazené; jinak '' (i když server neodpoví – odeslání se nezdrží). */
@@ -1028,7 +1097,7 @@
       if (el.type === 'radio') { if (el.checked) f[el.name] = el.value; } else if (el.type === 'checkbox') f[el.name] = el.checked; else f[el.name] = el.value;
     });
     return { v: 1, kat: st.kat, rows: st.rows.map(function (r) { var c = {}; for (var k in r) c[k] = r[k]; return c; }),   /* i vlastní obrázky (imgData) */
-      rozp: st.rozp, rozpName: st.rozpName || '', fromRef: st.fromRef || '', aiNavrh: st.aiNavrh || '', f: f };
+      rozp: st.rozp, rozpName: st.rozpName || '', fromRef: st.fromRef || '', aiNavrh: st.aiNavrh || '', foto: st.foto || [], f: f };
   }
   function kRestore(sn) {
     st.kat = sn.kat || ''; st.rozp = !!sn.rozp; st.fromRef = sn.fromRef || ''; st.aiNavrh = sn.aiNavrh || '';
@@ -1040,6 +1109,7 @@
         if (el.type === 'file') return; if (el.type === 'radio') el.checked = el.value === f[n]; else if (el.type === 'checkbox') el.checked = !!f[n]; else el.value = f[n];
       });
     });
+    st.foto = (sn.foto || []).filter(function (x) { return x && /^data:image\/jpeg;base64,/.test(x.data || ''); }).slice(0, FOTO_MAX); fotoRender();
     renderKat(); renderRows();
     if (hasFak()) fakToggle(); sums();
   }
