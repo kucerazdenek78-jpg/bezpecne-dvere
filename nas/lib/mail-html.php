@@ -98,6 +98,20 @@ function mailh_cedulka_pdf(string $DATA, string $web, string $datum, string $cas
   return $tmp;
 }
 
+// Objednávka na IČO (Zdeněk 14. 12. 2026): záloha 70 %, doplatek hotově při předání, jinak připsaný na účet nejpozději den před montáží.
+// Najde objednávku v kartotéce podle čísla; vrací data_json jen u objednávek, které formulář označil ico_odber (starší objednávky beze změny).
+function mailh_ico_objednavka(string $cislo): ?array {
+  $cislo = trim($cislo); if ($cislo === '' || !function_exists('db')) return null;
+  try {
+    $st = db()->prepare("SELECT data_json FROM zadosti WHERE typ='objednavka_interni' AND (cislo=? OR data_json LIKE ?) ORDER BY id DESC LIMIT 1");
+    $st->execute([$cislo, '%"obj_cislo":"' . $cislo . '"%']); $j = $st->fetchColumn();
+  } catch (Throwable $e) { return null; }
+  $d = json_decode((string)$j, true);
+  return is_array($d) && !empty($d['ico_odber']) ? $d : null;
+}
+function mailh_kc($n): string { return number_format((float)$n, 0, ',', "\u{00A0}") . "\u{00A0}Kč"; }
+const MAILH_ICO_KROK3 = 'Namontujeme a uklidíme. Doplatek zaplatíte hotově při předání, nebo převodem tak, aby byl na našem účtu nejpozději den před montáží. Bez zaplaceného doplatku klíče od dveří nepředáváme.';
+
 // Hlavní vstup z posli_mail: upraví předmět, text, HTML a přílohy e-mailu zákazníkovi.
 function mailh_uprav(array $cfg, string $DATA, string &$predmet, string &$telo, string &$htmlTelo, array &$prilohy): void {
   $web = rtrim((string)($cfg['web_url'] ?? 'https://bezpecne-dvere.cz'), '/');
@@ -108,13 +122,14 @@ function mailh_uprav(array $cfg, string $DATA, string &$predmet, string &$telo, 
   // 1) podepsaná objednávka po přijetí zálohy (akceptace.php)
   if (preg_match('~^Objednávka č\. (.+?) podepsaná – akceptace~u', $predmet, $m)) {
     $cislo = $m[1]; $kc = preg_match('~záloha ve výši ([\d\s\x{00A0}]+) Kč~u', $telo, $z) ? trim($z[1]) . ' Kč' : '';
+    $krok3 = mailh_ico_objednavka($cislo) ? MAILH_ICO_KROK3 : 'Namontujeme, uklidíme a doplatek vyřídíme hotově po montáži.';
     $predmet = "Objednávka č. $cislo: záloha dorazila, posíláme podepsanou objednávku";
     $vtip = 'Takhle teď makáme na Vašich dveřích. No dobře, skoro. Ve skutečnosti u toho nespíme, roboti nám deku nenosí a kafe si vaříme sami. Ale dveře budou stát za to.';
     $telo = "Dobrý den,\n\nVaše záloha" . ($kc !== '' ? " $kc" : '') . " k objednávce č. $cislo k nám v pořádku dorazila. Děkujeme!\n\n"
       . "Objednávku jsme podepsali a posíláme ji v příloze (poslední strana je akceptace zhotovitelem). Vy jste ji potvrdili zaplacením zálohy a my se pouštíme do práce.\n\n"
       . "Důležité: pokud se Vaše dveře vyrábějí na míru (například vchodové dveře ERKADO), zadáváme je teď do výroby a objednávku už nelze zrušit.\n\n"
       . $vtip . "\nKrátké video: $web/userFiles/email/roboti-ve-vyrobe.mp4\n\n"
-      . "CO BUDE DÁL\n1. Připravíme Vaše dveře.\n2. Zavoláme Vám a domluvíme přesný termín montáže.\n3. Namontujeme, uklidíme a doplatek vyřídíme hotově po montáži.\n\n"
+      . "CO BUDE DÁL\n1. Připravíme Vaše dveře.\n2. Zavoláme Vám a domluvíme přesný termín montáže.\n3. " . $krok3 . "\n\n"
       . "Kdyby cokoli, stačí odpovědět na tento e-mail.";
     $htmlTelo = mailh_sablona("Objednávka č. $cislo", 'Záloha dorazila. Jde se na to!',
       '<p style="margin:0 0 12px">Dobrý den,</p>'
@@ -122,7 +137,7 @@ function mailh_uprav(array $cfg, string $DATA, string &$predmet, string &$telo, 
       . '<p style="margin:0 0 12px">Objednávku jsme podepsali a posíláme ji v příloze. Vy jste ji potvrdili zaplacením zálohy a my se pouštíme do práce.</p>'
       . '<p style="margin:0 0 14px;font-size:14.5px;color:#7c2d0c"><b>Důležité:</b> pokud se Vaše dveře vyrábějí na míru (například vchodové dveře ERKADO), zadáváme je teď do výroby a objednávku už nelze zrušit.</p>'
       . mailh_video($web, 'roboti-ve-vyrobe', 'Krátké video: roboti vyrábějí dveře, zatímco my spíme', '<b>Takhle teď makáme na Vašich dveřích.</b> No dobře, skoro. Ve skutečnosti u toho nespíme, roboti nám deku nenosí a kafe si vaříme sami. Ale dveře budou stát za to.')
-      . mailh_ramecek('Co bude dál', '<div><b>1.</b> Připravíme Vaše dveře.</div><div><b>2.</b> Zavoláme Vám a domluvíme přesný termín montáže.</div><div><b>3.</b> Namontujeme, uklidíme a doplatek vyřídíme hotově po montáži.</div>')
+      . mailh_ramecek('Co bude dál', '<div><b>1.</b> Připravíme Vaše dveře.</div><div><b>2.</b> Zavoláme Vám a domluvíme přesný termín montáže.</div><div><b>3.</b> ' . mailh_h($krok3) . '</div>')
       . '<p style="margin:0 0 10px">📎 <b>V příloze:</b> objednávka č. ' . mailh_h($cislo) . ' s naším podpisem (PDF, poslední strana je akceptace zhotovitelem).</p>'
       . '<p style="margin:0">Kdyby cokoli, stačí odpovědět na tento e-mail.</p>');
     return;
@@ -144,9 +159,18 @@ function mailh_uprav(array $cfg, string $DATA, string &$predmet, string &$telo, 
       'Co jde, odneste o místnost dál: oblečení z věšáku, boty, obrazy, elektroniku.',
       'Zavřete dveře do ostatních pokojů, ať se prach nerozleze po bytě.'];
     $omluva = 'Omlouváme se, bez prachu a hluku to zatím neumíme. Pracujeme na tom. Po montáži po sobě uklidíme.';
+    // objednávka na IČO: připomenout doplatek (hotově při předání, nebo na účtu nejpozději den před montáží)
+    $icoTxt = ''; $icoHtml = '';
+    if (preg_match('~objednávka č\. ([^)\s]+)\)~u', $telo, $oc) && ($di = mailh_ico_objednavka($oc[1])) && (float)($di['doplatek'] ?? 0) > 0 && !empty($dt)) {
+      $predem = date('j. n. Y', strtotime($dt[1] . '-' . $dt[2] . '-' . $dt[3] . ' -1 day'));
+      $ucet = (string)($cfg['ucet_prijem'] ?? '1821576001/5500'); $vs = ltrim(preg_replace('/\D/', '', $oc[1]), '0');
+      $icoTxt = 'Doplatek ' . mailh_kc($di['doplatek']) . ' zaplaťte hotově při předání dveří, nebo převodem na účet ' . $ucet . ($vs !== '' ? ', variabilní symbol ' . $vs . ',' : '') . ' tak, aby byl na našem účtu nejpozději ' . $predem . ' (den před montáží). Bez zaplaceného doplatku klíče od dveří nepředáváme.';
+      $icoHtml = mailh_ramecek('Doplatek', mailh_h($icoTxt));
+    }
     $telo = ($pdf ? str_replace($stara, $nova, $telo) : $telo);
+    if ($icoTxt !== '') $telo = str_replace("\n\nJAK SE PŘIPRAVIT", "\n\nDOPLATEK\n" . $icoTxt . "\n\nJAK SE PŘIPRAVIT", $telo);
     $telo = str_replace("\n\nJAK SE PŘIPRAVIT", "\n\nPOZOR, BUDE SE PRÁŠIT\nVýměna dveří se bez bourání neobejde a jemný prach se dostane i tam, kam by ho nikdo nezval.\n- " . implode("\n- ", $prach) . "\n" . $omluva . "\n\nJAK SE PŘIPRAVIT", $telo);
-    $blok = mailh_ramecek('Pozor, bude se prášit',
+    $blok = $icoHtml . mailh_ramecek('Pozor, bude se prášit',
         '<div style="margin-bottom:6px">Výměna dveří se bez bourání neobejde a jemný prach se dostane i tam, kam by ho nikdo nezval. Proto prosíme:</div>'
         . '<ul style="margin:0 0 8px 18px;padding:0">' . implode('', array_map(fn($x) => '<li style="margin:0 0 5px">' . mailh_h($x) . '</li>', $prach)) . '</ul>'
         . '<div><b>' . mailh_h($omluva) . '</b></div>')

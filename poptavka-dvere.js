@@ -172,6 +172,13 @@
   var OPENING = ['Levé dovnitř (klika na pravé straně)', 'Pravé dovnitř (klika na levé straně)'];
   var OPENING_OUT = ['Levé ven (klika na pravé straně)', 'Pravé ven (klika na levé straně)'];
   var BILLING = ['Stejná jako instalační', 'Jiná adresa – soukromá osoba', 'Jiná adresa – firma nebo OSVČ'];
+  /* odběr na IČO (Zdeněk 14. 12. 2026): zákazník se platební podmínky dozví už u poptávky; stejný text je v platba/platba.js (icoPodminky) */
+  var ICO_PODMINKY = 'Objednávka na IČO (firma, OSVČ, SVJ): záloha 70 % z ceny zakázky po potvrzení objednávky. Doplatek hotově při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže. Bez zaplaceného doplatku klíče od dveří nepředáváme.';
+  function icoInfo() {
+    var c = $('#pqCompany'); if (!c) return; var el = $('#pqIcoInfo');
+    if (!el) { el = document.createElement('p'); el.id = 'pqIcoInfo'; el.className = 'pq-help'; el.style.cssText = 'margin:.8rem 0 0;padding:.6rem .8rem;border-radius:10px;background:#fff4e8;border:1px solid #f3c99c;color:#7c2d0c'; el.textContent = ICO_PODMINKY; c.parentNode.insertBefore(el, c.nextSibling); }
+    el.hidden = val('fakturace') !== BILLING[2];
+  }
   var WALL = ['Beton / panel', 'Cihla', 'Nevím'];
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -559,6 +566,7 @@
         ['Termín montáže', [d.termin_datum ? new Date(d.termin_datum).toLocaleDateString('cs-CZ') : '', d.termin].filter(Boolean).join(' · '), 3], ['Poznámka pro zákazníka', d.poznamka, 3], ['Interní poznámka', d.interni, 3], ['Z poptávky', d.z_poptavky, 3]);
     } else
     rows.push(['Zeď', d.zed, 3], ['Výška k nadpraží', d.vyska_cm ? d.vyska_cm + ' cm' : '', 3], ['Fotky', d.fotky.length ? d.fotky.length + ' ks' : '', 3], ['Poznámka', d.poznamka, 3]);
+    if (!OBJ && d.fakturace === BILLING[2]) rows.push(['Platební podmínky (IČO)', ICO_PODMINKY, 2]);
     return rows.filter(function (r) { return r[1]; });
   }
 
@@ -904,6 +912,7 @@
     if (t.name === 'fakturace') {
       $('#pqBillingFields').hidden = t.value === BILLING[0];
       $('#pqCompany').hidden = t.value !== BILLING[2];
+      icoInfo();
     }
     if (t.classList && t.classList.contains('bad')) t.classList.remove('bad');
     updateSummary();

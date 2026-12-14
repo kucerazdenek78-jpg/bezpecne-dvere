@@ -49,12 +49,17 @@
     document.head.appendChild(c); })();
   var INT_ZAHRNUJE = 'Montáž zárubně, osazení dveřního křídla a montáž kování do připraveného otvoru: ' + '1 800 Kč bez DPH za dveře, platí jen když dveře, zárubně i kování kupujete u nás. Vše ostatní se určí až po prohlídce a zaměření technikem. Vybourání stávající zárubně a příprava otvoru včetně odvozu materiálu (na přání): 2 000 Kč bez DPH za kus. Doprava do 40 km zdarma, 41–80 km 1 200 Kč, dál dle dohody.';
   var DEF_PLATBA = 'Záloha se hradí po potvrzení objednávky, doplatek po montáži hotově.';
+  /* objednávka na IČO – firma, OSVČ, SVJ (Zdeněk 14. 12. 2026): záloha 70 %, doplatek hotově při předání, jinak připsaný na účet den před montáží */
+  var ICO_DOPL = 'hotově při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže';
+  function icoDopl() { return (window.BDPlatba && window.BDPlatba.ICO_DOPLATEK) || ICO_DOPL; }
+  function icoNab() { return !OBJ && !!(form.elements.ico_odber && form.elements.ico_odber.checked); }   /* nabídka: zaškrtnuto „odebírá na IČO“ */
+  function icoPlatba() { return 'Odběr na IČO (firma, OSVČ, SVJ): záloha 70 % z ceny zakázky se hradí po potvrzení objednávky, doplatek ' + icoDopl() + '. Bez zaplaceného doplatku klíče od dveří nepředáváme.'; }
   var lastDef = { zahrnuje: '', platba: '' };
 
   /* ── kategorie ── */
   function setDefaults() {
     var z = form.elements.zahrnuje, p = form.elements.platba;
-    var nz = st.kat === 'byt' ? DEF_ZAHRNUJE : st.kat === 'interier' ? INT_ZAHRNUJE : '', np = st.kat === 'byt' ? DEF_PLATBA : '';
+    var nz = st.kat === 'byt' ? DEF_ZAHRNUJE : st.kat === 'interier' ? INT_ZAHRNUJE : '', np = icoNab() ? icoPlatba() : st.kat === 'byt' ? DEF_PLATBA : '';
     if (z && (z.value === '' || z.value === lastDef.zahrnuje)) z.value = nz;
     if (p && (p.value === '' || p.value === lastDef.platba)) p.value = np;
     lastDef.zahrnuje = nz; lastDef.platba = np;
@@ -469,6 +474,9 @@
   function fakToggle() {
     if (!hasFak()) return;
     var f = firma(); $('#nbFirma').hidden = !f; $('#nbPdp').hidden = !f;
+    var ib = $('#nbIcoInfo');
+    if (!ib && $('#nbFirma')) { ib = document.createElement('p'); ib.id = 'nbIcoInfo'; ib.className = 'pq-help'; ib.style.cssText = 'margin:.8rem 0 0;padding:.6rem .8rem;border-radius:10px;background:#fff4e8;border:1px solid #f3c99c;color:#7c2d0c'; ib.textContent = 'Objednávka na IČO: záloha 70 % z ceny zakázky, doplatek ' + icoDopl() + '. Bez zaplaceného doplatku klíče od dveří nepředáváme.'; $('#nbFirma').parentNode.insertBefore(ib, $('#nbFirma').nextSibling); }
+    if (ib) ib.hidden = !f;
     $('#nbFirma').style.display = f ? '' : 'none'; $('#nbPdp').style.display = f ? '' : 'none';   // pq-grid2 / pq-opt mají vlastní display, samotné hidden nestačí
     if (!f && radioVal('dph_rezim') === 'pdp') form.querySelector('input[name="dph_rezim"][value="12"]').checked = true;
   }
@@ -494,6 +502,7 @@
     if (t.dataset && t.dataset.f === 'kroz') { var rz = st.rows[+t.dataset.i]; rz.rozeta = t.value; rz.cenaRuc = false; renderRows(); return; }
     if (t.name === 'kat') { if (t.value !== st.kat && st.rows.length && !confirm('Změnit kategorii dveří? Zadané položky v nabídce se odstraní.')) { renderKat(); return; } if (t.value !== st.kat) st.rows = []; st.kat = t.value; setDefaults(); renderKat(); renderRows(); return; }
     if (t.name === 'zadani') { st.rozp = t.value === 'rozpocet'; renderKat(); sums(); return; }
+    if (t.name === 'ico_odber') { setDefaults(); return; }
     if (t.id === 'nbRozpFile') { rozpFile(t.files && t.files[0]); return; }
     if (t.dataset && t.dataset.f === 'cat') { var r = st.rows[+t.dataset.i]; applyCat(r, t.value); renderRows(); return; }
     if (t.dataset && t.dataset.f === 'dekor') {
@@ -589,7 +598,7 @@
       prodavac: (document.querySelector('input[name="prodavac"]:checked') || {}).value || '',
       jmeno: fv('jmeno'), prijmeni: fv('prijmeni'), telefon: fv('telefon'), email: fv('email'), ulice: fv('ulice'), mesto: fv('mesto'), psc: fv('psc'),
       poznamka: fv('poznamka'), interni: fv('interni'), odeslano: new Date().toISOString(),
-      zahrnuje: fv('zahrnuje'), platba: fv('platba'), termin_text: fv('termin_text'),
+      zahrnuje: fv('zahrnuje'), platba: fv('platba'), termin_text: fv('termin_text'), ico_odber: icoNab() || undefined,
       sleva_celkem: t.sleva, sleva_text: fv('sleva_text'), mezisoucet: t.sub, cena_celkem: t.total,
       z_poptavky: st.fromRef || '', ai_navrh: st.aiNavrh || ''
     };
@@ -598,6 +607,7 @@
       var rz = dphRezim(), sz = rz === 'pdp' ? 0 : +rz, bez = rz === 'pdp' ? t.total : Math.round(t.total / (1 + sz / 100));
       d.dph_rezim = rz; d.dph_sazba = sz; d.cena_bez_dph = bez; d.dph_kc = t.total - bez;
       d.fakturace = firma() ? 'Jiná adresa – firma nebo OSVČ' : 'Stejná jako instalační';
+      if (firma()) d.ico_odber = true;   /* objednávka na IČO (14. 12. 2026): doplatek hotově při předání, jinak na účtu den před montáží */
       if (firma()) {
         d.fak_jmeno = fv('fak_jmeno'); d.fak_adresa = fv('fak_adresa'); d.ic = fv('ic').replace(/\s+/g, ''); d.dic = fv('dic').replace(/\s+/g, '').toUpperCase();
         d.platce_dph = !!(form.platce_dph && form.platce_dph.checked); d.ares_overeno = $('#nbFirma').getAttribute('data-ares-overeno') || '';
@@ -642,11 +652,13 @@
     if (d.kategorie === 'byt' && d.polozky[0] && d.polozky[0].cfg) {
       var c = d.polozky[0].cfg; o = { cislo: d.obj_cislo, jmeno: d.jmeno, prijmeni: d.prijmeni, telefon: d.telefon, email: d.email, ulice: d.ulice, mesto: d.mesto, psc: d.psc, poznamka: d.poznamka };
       ['model_kod', 'odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'otevirani', 'sire', 'zaruka', 'tl_zarubne'].forEach(function (k) { if (c[k]) o[k] = c[k]; });
+      if (d.ico_odber) o.fakturace = 'Jiná adresa – firma nebo OSVČ';
       return new URL('objednavka-nova.html', location.href).href + '#d=' + b64u(JSON.stringify(o));
     }
     if (d.kategorie !== 'dum' && d.kategorie !== 'interier') {   /* byt bez konfigurace / neznámá kategorie → objednávka jedněch dveří */
       o = { cislo: d.obj_cislo, jmeno: d.jmeno, prijmeni: d.prijmeni, telefon: d.telefon, email: d.email, ulice: d.ulice, mesto: d.mesto, psc: d.psc, poznamka: d.poznamka };
       Object.keys(o).forEach(function (k) { if (!o[k]) delete o[k]; });
+      if (d.ico_odber) o.fakturace = 'Jiná adresa – firma nebo OSVČ';
       return new URL('objednavka-nova.html', location.href).href + '#d=' + b64u(JSON.stringify(o));
     }
     o = JSON.parse(JSON.stringify(d)); delete o.objednavka_odkaz;
@@ -737,7 +749,7 @@
       doc.setFillColor.apply(doc, PALE); doc.setDrawColor.apply(doc, LINE); doc.roundedRect(W - M - 62, top0 - 4, 62, 19, 2, 2, 'FD');
       font('bold', 7.5, MUTED); doc.text(OBJ ? 'ZÁLOHA ' + d.zaloha_proc + ' %' : 'PLATNOST NABÍDKY', W - M - 58, top0 + 0.5);
       font('bold', 13, ORANGE); doc.text(OBJ ? money(d.zaloha) : (d.nabidka_do ? 'do ' + dt(d.nabidka_do) : 'do odvolání'), W - M - 58, top0 + 7);
-      font('normal', 7.5, MUTED); doc.text(OBJ ? 'doplatek po montáži ' + money(d.doplatek) : 'vystaveno ' + dt(d.obj_datum || d.odeslano), W - M - 58, top0 + 11.8);
+      font('normal', 7.5, MUTED); doc.text(OBJ ? (d.ico_odber ? 'doplatek ' + money(d.doplatek) + ' nejpozději při předání' : 'doplatek po montáži ' + money(d.doplatek)) : 'vystaveno ' + dt(d.obj_datum || d.odeslano), W - M - 58, top0 + 11.8);
       y = Math.max(y, top0 + 17) + 4;
 
       /* rozpočet z jiného programu: úvodní text (nabídka) a předmět místo karet položek */
@@ -852,7 +864,7 @@
         if (qrPng) ensure(46);                      /* nadpis + QR pohromadě na jedné straně */
         section('Platba');
         var qrY = y - 3, CWplna = CW; if (qrPng) CW = CW - 33;   /* text vedle QR užší */
-        para('Záloha ' + d.zaloha_proc + ' % z ceny zakázky: ' + money(d.zaloha) + (hotZ ? ' – ' + window.BDPlatba.hotoveText(d) : '') + (pi ? ' – účet ' + pi.ucet + (pi.vs ? ', variabilní symbol ' + pi.vs : '') + (qrPng ? ' (nebo QR kód vpravo)' : '') : '') + '. Doplatek ' + money(d.doplatek) + ' hotově po montáži.', 9.2, [15, 42, 28], 4.2);
+        para('Záloha ' + d.zaloha_proc + ' % z ceny zakázky: ' + money(d.zaloha) + (hotZ ? ' – ' + window.BDPlatba.hotoveText(d) : '') + (pi ? ' – účet ' + pi.ucet + (pi.vs ? ', variabilní symbol ' + pi.vs : '') + (qrPng ? ' (nebo QR kód vpravo)' : '') : '') + '. Doplatek ' + money(d.doplatek) + (d.ico_odber ? ' ' + icoDopl() + '. Bez zaplaceného doplatku klíče od dveří nepředáváme.' : ' hotově po montáži.'), 9.2, [15, 42, 28], 4.2);
         if (OBJ && d.zaloha > 0 && window.BDPlatba) para(hotZ ? window.BDPlatba.podminkaHotove(d.zaloha_label) : window.BDPlatba.podminka(d.zaloha_label), 9.2, [124, 45, 12], 4.2);
         if (qrPng) {
           CW = CWplna;
@@ -908,7 +920,7 @@
         ['Dobrý den', 'děkujeme za objednávku. V příloze posíláme objednávku v PDF. S dotazy se obracejte na ' + CC + ' nebo +420 725 559 235.'],
         ['Příjmení', d.prijmeni || ''],   /* jen pro oslovení ve vtipu v HTML e-mailu (NAS lib/mail-html.php), v e-mailu se nezobrazuje */
         ['Objednávka', d.obj_cislo], ['Celkem ' + dphTxt(), kc(d.cena_celkem)], ['Záloha ' + d.zaloha_proc + ' %', kc(d.zaloha) + (hotZ ? ' – ' + window.BDPlatba.hotoveText(d) : '') + (pi ? ' – účet ' + pi.ucet + (pi.vs ? ', variabilní symbol ' + pi.vs : '') + '. QR kód a údaje k platbě: ' + pi.odkaz : '')],
-        ['Doplatek po montáži', kc(d.doplatek) + ' hotově']].concat(OBJ && d.zaloha > 0 && window.BDPlatba ? [['Důležité', hotZ ? window.BDPlatba.podminkaHotove(d.zaloha_label) : window.BDPlatba.podminka(d.zaloha_label)]] : []);
+        d.ico_odber ? ['Doplatek', kc(d.doplatek) + ' ' + icoDopl() + '. Bez zaplaceného doplatku klíče od dveří nepředáváme.'] : ['Doplatek po montáži', kc(d.doplatek) + ' hotově']].concat(OBJ && d.zaloha > 0 && window.BDPlatba ? [['Důležité', hotZ ? window.BDPlatba.podminkaHotove(d.zaloha_label) : window.BDPlatba.podminka(d.zaloha_label)]] : []);
       /* dveře do domu: odkaz do aplikace Moje dveře (záruka, servis) a bonus – stejně jako u objednávky dveří do bytu (poptavka-dvere-nova.js) */
       if (d.kategorie === 'dum') {
         if (d.zakaznik_token && window.BDPlatba && window.BDPlatba.mojeUrl) lo.push(['Moje dveře – záruka a servis', window.BDPlatba.mojeUrl(d.zakaznik_token)]);
@@ -1204,6 +1216,11 @@
       }
       ['jmeno', 'prijmeni', 'telefon', 'email', 'ulice', 'mesto', 'psc', 'poznamka'].forEach(function (n) { if (o[n] && form.elements[n]) form.elements[n].value = o[n]; });
       st.fromRef = o.cislo || '';
+      if (o.ico_odber || /firma/i.test(String(o.fakturace || ''))) {   /* odběr na IČO (14. 12. 2026): nabídka zaškrtne volbu, objednávka předvybere fakturaci na firmu */
+        if (form.elements.ico_odber) form.elements.ico_odber.checked = true;
+        var frm = form.querySelector('input[name="fakturace"][value="Firma nebo OSVČ"]'); if (frm) frm.checked = true;
+        ['ic', 'dic', 'fak_jmeno', 'fak_adresa'].forEach(function (n) { if (o[n] && form.elements[n]) form.elements[n].value = o[n]; });
+      }
       var m = katMod(o.model_kod);
       if (o.typ === 'nabidka' && Array.isArray(o.polozky) && KATS.indexOf(o.kategorie) >= 0) {
         st.kat = o.kategorie;
@@ -1305,7 +1322,7 @@
       var info = $('#nbLoaded'); info.hidden = false; info.innerHTML = '✓ Načteno z ' + (o.typ === 'nabidka' ? 'nabídky' : 'poptávky') + ' <b>' + esc(o.cislo || '') + '</b>. ' + (st.rozp ? 'Předmět a cena jsou přenesené.' + (st.rozpNote || '') : 'Položky a ceny jsou přenesené; zkontrolujte je a doplňte, co chybí.');
     } catch (e) {}
   })();
-  renderKat(); renderRows();
+  renderKat(); renderRows(); if (hasFak()) fakToggle();
   if (st.autoErk) { st.autoErk = false; setTimeout(function () { openErk(0); }, 400); }
   if (!fv('dopr_km') && !fv('dopr_kc') && (fv('ulice') || fv('mesto')) && st.fromRef) doprSpocitat(true);   /* poptávka bez dopravy (dům, interiér) → spočítat z adresy */
   doprInfo(); sums();

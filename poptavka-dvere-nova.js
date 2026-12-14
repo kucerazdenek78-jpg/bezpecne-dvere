@@ -335,7 +335,18 @@
     }).join('') || '<p class="pq-help" style="margin:0">K tomuto modelu není žádná příplatková výbava navíc.</p>';
     if (!state.zalohaTouched) setZaloha();
   }
-  function zalohaLabel() { var m = MODELS[state.model]; return m && m.order ? m.order.zalohaLabel : 'Záloha'; }
+  /* objednávka na IČO (fakturace na firmu / OSVČ / SVJ; Zdeněk 14. 12. 2026): záloha 70 % z ceny místo rezervace 10 000 Kč, doplatek hotově při předání, jinak na účtu den před montáží */
+  function icoOdber() { return val('fakturace') === BILLING[2]; }
+  function icoProc() { return (window.BDPlatba && window.BDPlatba.icoProc) || 70; }
+  function doplatekTxt(d) { return window.BDPlatba && window.BDPlatba.doplatekText ? window.BDPlatba.doplatekText(d) : 'po montáži hotově'; }
+  function icoInfo() {   /* upozornění u fakturace na firmu (poptávka i objednávka) */
+    var c = $('#pqCompany'); if (!c) return;
+    var el = $('#pqIcoInfo');
+    if (!el) { el = document.createElement('p'); el.id = 'pqIcoInfo'; el.className = 'pq-help'; el.style.cssText = 'margin:.8rem 0 0;padding:.6rem .8rem;border-radius:10px;background:#fff4e8;border:1px solid #f3c99c;color:#7c2d0c'; c.parentNode.insertBefore(el, c.nextSibling); }
+    el.textContent = window.BDPlatba && window.BDPlatba.icoPodminky ? window.BDPlatba.icoPodminky() : 'Objednávka na IČO (firma, OSVČ, SVJ): záloha 70 % z ceny zakázky po potvrzení objednávky. Doplatek hotově při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže. Bez zaplaceného doplatku klíče od dveří nepředáváme.';
+    el.hidden = !icoOdber();
+  }
+  function zalohaLabel() { if (OBJ && icoOdber()) return 'Záloha'; var m = MODELS[state.model]; return m && m.order ? m.order.zalohaLabel : 'Záloha'; }
   function defaultZaloha() {
     var m = MODELS[state.model]; if (!m) return 0; var z = m.order.zaloha;
     if (z === 'sklad') { var sk = false; m.shades.forEach(function (sh) { if (sh[0] === val('odstin') && sh[2]) sk = true; }); return val('odstin') ? (sk ? 0 : 10000) : 0; }
@@ -488,7 +499,11 @@
       return '<li><span>' + esc(l[0]) + ': ' + esc(l[1]) + '</span><b>' + (l[2] > 0 ? '+ ' + kc(l[2]) : l[2] < 0 ? '− ' + kc(-l[2]) : esc(l[3] || '')) + '</b></li>';
     }).join('');
     $('#sumPrice').textContent = kc(r.total);
-    if (OBJ) { var z = zaloha(); $('#sumPay').innerHTML = (zalohaLabel() + ': <b>' + kc(z) + '</b> · doplatek po montáži: <b>' + kc(Math.max(0, r.total - z)) + '</b>'); }
+    if (OBJ && icoOdber() && !state.zalohaTouched && form.elements.zaloha_kc) form.elements.zaloha_kc.value = Math.round(r.total * icoProc() / 100);
+    if (OBJ) { var z = zaloha(); $('#sumPay').innerHTML = icoOdber()
+      ? 'Záloha ' + icoProc() + ' %: <b>' + kc(z) + '</b> · doplatek: <b>' + kc(Math.max(0, r.total - z)) + '</b> <small>(hotově při předání, nebo na účtu den před montáží)</small>'
+      : (zalohaLabel() + ': <b>' + kc(z) + '</b> · doplatek po montáži: <b>' + kc(Math.max(0, r.total - z)) + '</b>'); }
+    icoInfo();
     showDph();
     $('#sumNote').textContent = (dphRezim() === 'pdp' ? 'Bez DPH (přenesená daňová povinnost), vč. ' : dphRezim() === '21' ? 'Vč. 21 % DPH, ' : 'Vč. 12 % DPH, ') + 'montáže na klíč a odvozu starých dveří. ' +
       (state.trip && state.trip.km != null ? '' : 'Doprava do 40 km zdarma, přesně ji spočítáme podle adresy montáže.') +
@@ -590,6 +605,7 @@
       d.op = fv('op'); d.zvonek = fv('zvonek'); d.tl_zarubne = val('tl_zarubne') || (m.order.frame.length === 1 ? m.order.frame[0] : '');
       d.tl_zdi = fv('tl_zdi'); d.termin = fv('termin'); d.termin_datum = fv('termin_datum'); d.interni = fv('interni');
       d.zaloha_label = zalohaLabel(); d.zaloha = zaloha(); d.doplatek = Math.max(0, r.total - d.zaloha);
+      if (icoOdber()) { d.ico_odber = true; d.zaloha_proc = icoProc(); }
       d.zaloha_platba = val('zaloha_platba') === 'hotove' ? 'hotove' : 'prevod';   /* jak zákazník zaplatí – NE že už zaplatil */
       d.cena_zakladni_bezna = m.regular || m.price;
     }
@@ -610,13 +626,14 @@
     if (d.fakturace !== BILLING[0]) { rows.push(['Objednatel', d.fak_jmeno, 2], ['Fakturační adresa', d.fak_adresa, 2]); if (d.ic) rows.push(['IČ', d.ic + (d.dic ? ', DIČ ' + d.dic : '') + (d.platce_dph ? ', plátce DPH' : ''), 2]); }
     if (OBJ) {
       rows[10] = ['Cena celkem', kc(d.cena_celkem) + ' ' + dphText(d.dph_rezim) + ' a montáže' + (d.dph_rezim === 'pdp' ? '' : ' (základ ' + kc(d.cena_bez_dph) + ', DPH ' + kc(d.dph_kc) + ')'), 1];
-      rows.splice(11, 0, ['Záloha / doplatek', kc(d.zaloha) + ' / ' + kc(d.doplatek) + ' po montáži hotově', 1]);
+      rows.splice(11, 0, ['Záloha / doplatek', kc(d.zaloha) + (d.ico_odber ? ' (' + (d.zaloha_proc || 70) + ' %)' : '') + ' / ' + kc(d.doplatek) + ' ' + doplatekTxt(d), 1]);
       rows.push(['Číslo OP', d.op, 2], ['Zvonek', d.zvonek, 2]);
       rows.push(['Číslo objednávky', d.obj_cislo, 3], ['Datum', d.obj_datum ? new Date(d.obj_datum).toLocaleDateString('cs-CZ') : '', 3], ['Prodavač', d.prodavac, 3],
         ['Tloušťka zárubně', d.tl_zarubne, 3], ['Zeď', [d.zed, d.tl_zdi ? d.tl_zdi + ' cm' : ''].filter(Boolean).join(', '), 3],
         ['Termín montáže', [d.termin_datum ? new Date(d.termin_datum).toLocaleDateString('cs-CZ') : '', d.termin].filter(Boolean).join(' · '), 3], ['Poznámka pro zákazníka', d.poznamka, 3], ['Interní poznámka', d.interni, 3], ['Z poptávky', d.z_poptavky, 3]);
     } else
     rows.push(['Zeď', d.zed, 3], ['Výška k nadpraží', d.vyska_cm ? d.vyska_cm + ' cm' : '', 3], ['Fotky', d.fotky.length ? d.fotky.length + ' ks' : '', 3], ['Poznámka', d.poznamka, 3]);
+    if (!OBJ && d.fakturace === BILLING[2]) rows.push(['Platební podmínky (IČO)', window.BDPlatba && window.BDPlatba.icoPodminky ? window.BDPlatba.icoPodminky() : 'Objednávka na IČO: záloha 70 % z ceny zakázky, doplatek hotově při předání, nebo na účtu nejpozději den před montáží.', 2]);
     return rows.filter(function (r) { return r[1]; });
   }
 
@@ -988,6 +1005,8 @@
       $('#pqBillingFields').hidden = t.value === BILLING[0];
       $('#pqCompany').hidden = t.value !== BILLING[2];
       if ($('#pqDph')) $('#pqDph').hidden = t.value !== BILLING[2];
+      if (OBJ) { state.zalohaTouched = false; setZaloha(); }
+      icoInfo();   /* IČO ↔ soukromá osoba: záloha se přepočítá (70 % / rezervace podle modelu) */
     }
     if (t.classList && t.classList.contains('bad')) t.classList.remove('bad');
     updateSummary();

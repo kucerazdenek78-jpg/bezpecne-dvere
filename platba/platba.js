@@ -43,5 +43,15 @@
     var rez = /rezerv/i.test(label || ''), sl = rez ? 'Rezervační platba' : 'Záloha';
     return sl + ' se platí hotově ' + PRODEJNA + ' do 5 pracovních dnů od odeslání objednávky. Zaplacení ' + (rez ? 'platby' : 'zálohy') + ' je podmínkou akceptace objednávky zhotovitelem; nebude-li v této lhůtě zaplacena, objednávka se stornuje.';
   }
-  w.BDPlatba = { hotove: hotove, hotoveText: hotoveText, podminkaHotove: podminkaHotove, podminka: podminka, mojeUrl: mojeUrl, predaniUrl: predaniUrl, iban: iban, vs: vs, spd: spd, canvas: canvas, png: png, link: link, info: info, ucet: ACC + '/' + BANK };
+  /* objednávka na IČO – firma, OSVČ, SVJ (Zdeněk 14. 12. 2026): místo rezervace 10 000 Kč záloha 70 % z ceny zakázky;
+     doplatek hotově při předání, jinak musí být připsán na účet zhotovitele nejpozději den před montáží */
+  var ICO_PROC = 70;
+  function ico(d) { return !!d && (d.ico_odber === true || /firma/i.test(String(d.fakturace || ''))); }
+  function icoZaloha(total) { return Math.round((Number(total) || 0) * ICO_PROC / 100); }
+  var ICO_DOPLATEK = 'hotově při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže';
+  function doplatekText(d) { return ico(d) ? ICO_DOPLATEK : 'po montáži hotově'; }
+  function icoPodminky() { return 'Objednávka na IČO (firma, OSVČ, SVJ): záloha ' + ICO_PROC + ' % z ceny zakázky po potvrzení objednávky. Doplatek ' + ICO_DOPLATEK + '. Bez zaplaceného doplatku klíče od dveří nepředáváme.'; }
+  var ICO_KLICE = 'Bez zaplaceného doplatku klíče od dveří nepředáváme.';
+  w.BDPlatba = { hotove: hotove, hotoveText: hotoveText, podminkaHotove: podminkaHotove, podminka: podminka, mojeUrl: mojeUrl, predaniUrl: predaniUrl, iban: iban, vs: vs, spd: spd, canvas: canvas, png: png, link: link, info: info, ucet: ACC + '/' + BANK,
+    ico: ico, icoZaloha: icoZaloha, icoProc: ICO_PROC, doplatekText: doplatekText, icoPodminky: icoPodminky, ICO_DOPLATEK: ICO_DOPLATEK, ICO_KLICE: ICO_KLICE };
 })(window);

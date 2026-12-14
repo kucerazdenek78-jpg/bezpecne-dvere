@@ -168,10 +168,11 @@
           section('Platba a termín');
           var hot = d.zaloha > 0 && window.BDPlatba && window.BDPlatba.hotove && window.BDPlatba.hotove(d);
           var pay = (d.zaloha > 0 && window.BDPlatba && !hot) ? window.BDPlatba.info(d.obj_cislo || d.cislo, d.zaloha) : null, y0 = y;
-          y = pairs([[d.zaloha_label || 'Záloha', fmt(d.zaloha)],
+          var icoD = !!(window.BDPlatba && window.BDPlatba.ico && window.BDPlatba.ico(d));   /* objednávka na IČO (14. 12. 2026): záloha 70 %, doplatek hotově při předání, jinak na účtu den před montáží */
+          y = pairs([[icoD ? 'Záloha ' + (d.zaloha_proc || 70) + ' %' : (d.zaloha_label || 'Záloha'), fmt(d.zaloha)],
             hot ? ['Platba ' + String(d.zaloha_label || 'zálohy').toLowerCase().replace(/^záloha$/, 'zálohy'), window.BDPlatba.hotoveText(d)] : null,
             pay ? ['Platba ' + String(d.zaloha_label || 'zálohy').toLowerCase().replace(/^záloha$/, 'zálohy').replace(/^rezervace$/, 'rezervace'), 'účet ' + pay.ucet + (pay.vs ? ', VS ' + pay.vs : '') + ' (nebo QR vpravo)'] : null,
-            ['Doplatek', fmt(d.doplatek) + ' po montáži HOTOVĚ'],
+            ['Doplatek', fmt(d.doplatek) + (icoD ? ' HOTOVĚ při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže. Bez zaplaceného doplatku klíče od dveří nepředáváme.' : ' po montáži HOTOVĚ')],
             ['Termín montáže', (d.termin ? 'odhad ' + d.termin + ', ' : '') + 'přesný termín dohodneme telefonicky s týdenním předstihem']].filter(Boolean), M, 34, cw - 34 - (pay ? 30 : 0)) + 1;
           if (pay) { try { doc.addImage(window.BDPlatba.png(pay.spd, 300), 'PNG', W - M - 27, y0 - 2, 27, 27); font('normal', 6.5, MUTED); doc.text('QR platba', W - M - 13.5, y0 + 27, { align: 'center' }); } catch (e) {} y = Math.max(y, y0 + 29); }
           if (pay || hot) { font('bold', 8.5, [124, 45, 12]); var pc = doc.splitTextToSize(hot ? window.BDPlatba.podminkaHotove(d.zaloha_label) : window.BDPlatba.podminka(d.zaloha_label), cw); ensure(pc.length * 4 + 2); doc.text(pc, M, y); y += pc.length * 4 + 2; }
