@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><title>Chytrý zámek tedee PRO – návod k zprovoznění | Bezpečné dveře</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Liberation Sans",Arial,Helvetica,sans-serif;color:#1d2b22;font-size:10.6pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;display:flex;flex-direction:column}
+.page:last-child{page-break-after:auto}
+.hl{background:#123d27;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:7mm 14mm 6mm}
+.hl img{height:15mm;display:block}
+.hl .t{text-align:right;font-size:9pt;line-height:1.35;color:#d7e6dc}
+.hl .t b{color:#fff;font-size:10.5pt}
+.pas{height:1.6mm;background:#e8650a}
+.obsah{flex:1;padding:8mm 14mm 0}
+.pata{padding:4mm 14mm 6mm;border-top:1px solid #dfe7e1;font-size:8.2pt;color:#5b6b61;display:flex;justify-content:space-between;gap:8mm}
+.pata b{color:#123d27}
+h1{font-size:23pt;line-height:1.12;color:#123d27;margin:0 0 3mm}
+h2{font-size:14pt;color:#123d27;margin:0 0 2.5mm;display:flex;align-items:center;gap:3mm}
+h2 .n{display:inline-flex;align-items:center;justify-content:center;width:8.5mm;height:8.5mm;border-radius:50%;background:#e8650a;color:#fff;font-size:12pt;flex:none}
+h3{font-size:11pt;color:#123d27;margin:3mm 0 1.5mm}
+p{margin:0 0 2.2mm}
+.lead{font-size:11.6pt;color:#2c3d33}
+ul,ol{margin:0 0 2.5mm;padding-left:5.5mm}li{margin:0 0 1.1mm}
+.box{background:#f1f6f2;border-radius:3mm;padding:3.5mm 4.5mm;margin:0 0 3.5mm}
+.box.or{background:#fff3ea;border-left:1.4mm solid #e8650a}
+.box.zl{background:#fff8de;border-left:1.4mm solid #d9a400}
+.krok{display:grid;grid-template-columns:1fr 62mm;gap:6mm;align-items:start;margin:0 0 5mm}
+.krok.bez{grid-template-columns:1fr}
+.ilu{background:#f6f8f7;border:1px solid #e0e8e3;border-radius:3mm;padding:2.5mm;text-align:center}
+.ilu svg{width:100%;height:auto;display:block}
+.ilu .pop{font-size:8pt;color:#5b6b61;margin-top:1.5mm;line-height:1.3}
+.dva{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+table.led{width:100%;border-collapse:collapse;font-size:9.6pt;margin:0 0 3mm}
+table.led td{border-bottom:1px solid #e3ebe5;padding:1.6mm 2mm;vertical-align:middle}
+.dot{display:inline-block;width:3.4mm;height:3.4mm;border-radius:50%;vertical-align:-0.5mm;margin-right:1mm}
+.mut{color:#5b6b61;font-size:9pt}
+.k{font-weight:bold;color:#123d27}
+.zdroj{font-size:7.8pt;color:#6b7c71;margin-top:2mm}
+.obsahl{columns:2;column-gap:8mm;font-size:10pt}
+.obsahl li{break-inside:avoid}
+</style></head><body>
+
+<!-- ============ STRANA 1 ============ -->
+<section class="page">
+ <div class="hl"><img src="{{LOGO}}" alt="Bezpečné dveře"><div class="t"><b>Návod pro zákazníky</b><br>Chytrý zámek tedee PRO</div></div><div class="pas"></div>
+ <div class="obsah">
+  <h1>Chytrý zámek tedee PRO<br><span style="color:#e8650a">návod k zprovoznění v telefonu</span></h1>
+  <p class="lead">Děkujeme, že jste si k dveřím vybrali chytrý zámek. Zámek je namontovaný na vnitřní straně dveří. Tento návod Vás provede vším, co je potřeba, aby ho šlo ovládat telefonem: aplikace, spárování, kalibrace, nastavení, sdílení přístupu rodině, nabíjení a péče.</p>
+
+  <div class="dva" style="margin-top:4mm">
+   <div class="box">
+    <h3 style="margin-top:0">Co budete potřebovat</h3>
+    <ul>
+     <li>Chytrý telefon (Android nebo iPhone) s aplikací <b>tedee</b> (Google Play / App Store, zdarma).</li>
+     <li>V telefonu zapnutý <b>Bluetooth</b>, <b>připojení k internetu</b> a <b>polohu</b> (výrobce to uvádí jako podmínku nastavení).</li>
+     <li>Svůj e-mail pro založení účtu tedee.</li>
+     <li><b>Aktivační kód zámku</b> – viz obrázek vpravo.</li>
+     <li>Asi 15 minut času a otevřené dveře.</li>
+    </ul>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="11">
+     <!-- zámek zepředu -->
+     <circle cx="78" cy="92" r="56" fill="#c9ced3" stroke="#8a939b" stroke-width="2"/>
+     <circle cx="78" cy="92" r="44" fill="#dfe3e7"/>
+     <rect x="70" y="36" width="16" height="6" rx="3" fill="#f2c200"/>
+     <circle cx="78" cy="92" r="9" fill="#fff" stroke="#8a939b" stroke-width="2"/>
+     <text x="78" y="170" text-anchor="middle" fill="#123d27" font-weight="bold">Přední strana</text>
+     <text x="78" y="184" text-anchor="middle" fill="#5b6b61" font-size="10">kód textem nahoře u žluté</text>
+     <path d="M98 30 L120 14" stroke="#e8650a" stroke-width="2"/><text x="122" y="14" fill="#e8650a" font-size="10">kód</text>
+     <!-- zámek zezadu -->
+     <circle cx="222" cy="92" r="56" fill="#c9ced3" stroke="#8a939b" stroke-width="2"/>
+     <circle cx="222" cy="92" r="44" fill="#d3d8dc"/>
+     <g transform="translate(200 70)" fill="#123d27">
+      <rect x="0" y="0" width="44" height="44" fill="#fff"/>
+      <rect x="3" y="3" width="12" height="12"/><rect x="29" y="3" width="12" height="12"/><rect x="3" y="29" width="12" height="12"/>
+      <rect x="6" y="6" width="6" height="6" fill="#fff"/><rect x="32" y="6" width="6" height="6" fill="#fff"/><rect x="6" y="32" width="6" height="6" fill="#fff"/>
+      <rect x="19" y="5" width="4" height="4"/><rect x="21" y="13" width="4" height="4"/><rect x="18" y="20" width="5" height="4"/><rect x="27" y="20" width="4" height="5"/><rect x="34" y="21" width="5" height="4"/><rect x="20" y="29" width="4" height="4"/><rect x="27" y="31" width="5" height="5"/><rect x="35" y="33" width="5" height="4"/><rect x="21" y="37" width="4" height="4"/>
+     </g>
+     <text x="222" y="170" text-anchor="middle" fill="#123d27" font-weight="bold">Zadní strana</text>
+     <text x="222" y="184" text-anchor="middle" fill="#5b6b61" font-size="10">QR kód vygravírovaný laserem</text>
+    </svg>
+    <div class="pop">Aktivační kód je jako QR kód na zadní straně zámku, textem nahoře u žlutého prvku a také na poslední stránce návodu v krabičce. Krabičku si proto uschovejte.</div>
+   </div>
+  </div>
+
+  <div class="box or">
+   <b>Kdo zámek spáruje jako první, stane se jeho vlastníkem.</b> Vlastník má plnou kontrolu nad zámkem a dává přístup ostatním. Spárujte proto zámek <b>ze svého telefonu a pod svým e-mailem</b>. Ostatním členům domácnosti potom přístup nasdílíte (krok 6).
+  </div>
+
+  <div class="box zl">
+   <b>Zámek dodáváme bez routeru tedee Bridge.</b> Telefon se zámkem komunikuje přímo přes Bluetooth, takže zámek ovládáte, když jste s telefonem u dveří. Funkce, které výrobce uvádí jen s Bridge (připojení zámku k internetu přes Wi-Fi): <b>odemykání na dálku odkudkoli, upozornění a automatické aktualizace</b>. Bridge si můžete dokoupit, připojení k internetu ale jako službu nenabízíme a jeho nastavení je na Vás.
+  </div>
+
+  <h3>Obsah návodu</h3>
+  <ol class="obsahl">
+   <li>Aplikace a účet</li><li>Zapnutí zámku</li><li>Spárování s telefonem</li><li>Kalibrace</li><li>Doporučené nastavení</li><li>Sdílení přístupu rodině</li><li>Apple Home (nepovinné)</li><li>Nabíjení</li><li>Kontrolky a tlačítko</li><li>Bezpečnost, péče a pomoc</li>
+  </ol>
+ </div>
+<div class="pata"><div><b>Bezpečné dveře CZ, KKSYSTEM</b> · Obchodní 36, Most · www.bezpecne-dvere.cz</div><div>Infolinka <b>+420 725 559 235</b> · str. 1/5</div></div>
+</section>
+
+<!-- ============ STRANA 2 ============ -->
+<section class="page">
+ <div class="hl"><img src="{{LOGO}}" alt="Bezpečné dveře"><div class="t"><b>Chytrý zámek tedee PRO</b><br>Zprovoznění krok za krokem</div></div><div class="pas"></div>
+ <div class="obsah">
+  <div class="krok">
+   <div>
+    <h2><span class="n">1</span>Aplikace a účet</h2>
+    <ol>
+     <li>V telefonu otevřete <b>Google Play</b> (Android) nebo <b>App Store</b> (iPhone) a nainstalujte aplikaci <b>tedee</b>.</li>
+     <li>Spusťte aplikaci a <b>založte si účet</b> (e-mail a heslo), nebo se přihlaste, pokud už účet máte.</li>
+     <li>Povolte aplikaci <b>Bluetooth</b> a <b>polohu</b>, když se na ně zeptá.</li>
+    </ol>
+    <p class="mut">Výrobce vysvětluje, proč nestačí jen Bluetooth: zabezpečení tedee běží přes cloud, zámek se proto přidává k Vašemu účtu, ne jen k telefonu.</p>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="11">
+     <rect x="62" y="6" width="76" height="152" rx="12" fill="#1d2b22"/><rect x="67" y="18" width="66" height="128" rx="4" fill="#fff"/>
+     <rect x="76" y="34" width="48" height="48" rx="11" fill="#123d27"/>
+     <circle cx="100" cy="58" r="14" fill="none" stroke="#fff" stroke-width="4"/><rect x="97" y="42" width="6" height="7" fill="#f2c200"/>
+     <text x="100" y="98" text-anchor="middle" font-weight="bold" fill="#123d27">tedee</text>
+     <rect x="74" y="108" width="52" height="14" rx="7" fill="#e8650a"/><text x="100" y="118" text-anchor="middle" fill="#fff" font-size="9">Instalovat</text>
+     <g fill="#123d27"><text x="12" y="44" font-size="10">Bluetooth</text><text x="12" y="74" font-size="10">Internet</text><text x="12" y="104" font-size="10">Poloha</text></g>
+     <g stroke="#1d8a4a" stroke-width="3" fill="none"><path d="M20 50 l4 4 l8 -8"/><path d="M20 80 l4 4 l8 -8"/><path d="M20 110 l4 4 l8 -8"/></g>
+    </svg>
+    <div class="pop">Ilustrační obrázek, vzhled aplikace se může lišit.</div>
+   </div>
+  </div>
+
+  <div class="krok">
+   <div>
+    <h2><span class="n">2</span>Zapnutí zámku</h2>
+    <p>Pokud zámek nesvítí a nereaguje, <b>podržte tlačítko na zámku asi 2 sekundy</b>. Kontrolka postupně blikne <b>červeně – modře – zeleně – bíle</b>. Tím je zámek připravený k přidání v aplikaci.</p>
+    <p class="mut">Pokud jsme zámek při montáži už zapnuli, tento krok přeskočte.</p>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="11">
+     <circle cx="55" cy="55" r="44" fill="#c9ced3" stroke="#8a939b" stroke-width="2"/><circle cx="55" cy="55" r="34" fill="#dfe3e7"/>
+     <circle cx="55" cy="55" r="9" fill="#fff" stroke="#8a939b" stroke-width="2"/>
+     <path d="M55 30 v-6" stroke="#e8650a" stroke-width="3"/><text x="55" y="20" text-anchor="middle" fill="#e8650a" font-size="10">2 s</text>
+     <g transform="translate(112 30)"><circle cx="8" cy="12" r="7" fill="#e53935"/><circle cx="28" cy="12" r="7" fill="#1e63d6"/><circle cx="48" cy="12" r="7" fill="#1d8a4a"/><circle cx="68" cy="12" r="7" fill="#fff" stroke="#8a939b"/>
+     <text x="38" y="40" text-anchor="middle" fill="#123d27" font-size="10">připraveno</text></g>
+    </svg>
+   </div>
+  </div>
+
+  <div class="krok">
+   <div>
+    <h2><span class="n">3</span>Spárování s telefonem</h2>
+    <ol>
+     <li>Buďte s telefonem u dveří (Bluetooth má omezený dosah).</li>
+     <li>V aplikaci tedee klepněte na <b>přidání nového zařízení</b> (Add new device; také přes menu vlevo nahoře).</li>
+     <li>Jako typ zařízení vyberte <b>chytrý zámek</b>.</li>
+     <li><b>Naskenujte aktivační kód</b> fotoaparátem telefonu, nebo ho opište ručně.</li>
+     <li>Aplikace kód ověří. Když se to povede, je zámek přidaný k Vašemu účtu a <b>Vy jste jeho vlastníkem</b>. Pokračujte kalibrací.</li>
+    </ol>
+    <div class="box zl" style="margin-top:2mm"><b>Pozor na dva různé kódy.</b> V krabičce je kromě aktivačního kódu tedee i zvláštní QR kód pro Apple Home. Do aplikace tedee patří jen aktivační kód tedee, do aplikace Domácnost (Apple) jen kód Apple Home. Nejsou zaměnitelné.</div>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="11">
+     <rect x="58" y="6" width="84" height="168" rx="13" fill="#1d2b22"/><rect x="63" y="18" width="74" height="144" rx="4" fill="#fff"/>
+     <rect x="70" y="26" width="60" height="12" rx="3" fill="#eef2ef"/><text x="100" y="35" text-anchor="middle" font-size="8" fill="#123d27">Přidat zařízení</text>
+     <rect x="74" y="48" width="52" height="52" fill="none" stroke="#e8650a" stroke-width="2" stroke-dasharray="6 4"/>
+     <g transform="translate(84 58)" fill="#123d27"><rect width="32" height="32" fill="#fff"/><rect x="2" y="2" width="9" height="9"/><rect x="21" y="2" width="9" height="9"/><rect x="2" y="21" width="9" height="9"/><rect x="14" y="14" width="5" height="5"/><rect x="21" y="21" width="4" height="4"/><rect x="26" y="26" width="4" height="4"/><rect x="14" y="3" width="4" height="4"/></g>
+     <text x="100" y="116" text-anchor="middle" font-size="8" fill="#5b6b61">naskenujte kód</text>
+     <rect x="72" y="128" width="56" height="16" rx="8" fill="#1d8a4a"/><text x="100" y="139" text-anchor="middle" fill="#fff" font-size="8.5">Spárováno ✓</text>
+     <g transform="translate(150 70)"><path d="M0 22 l10 -10 l-10 -10 M10 12 h-12" stroke="#1e63d6" stroke-width="0" fill="none"/>
+      <path d="M4 4 l12 12 l-6 6 v-24 l6 6 l-12 12" stroke="#1e63d6" stroke-width="2.5" fill="none" stroke-linejoin="round"/></g>
+     <text x="100" y="192" text-anchor="middle" font-size="9" fill="#5b6b61">Bluetooth – buďte u dveří</text>
+    </svg>
+    <div class="pop">Ilustrační obrázek, vzhled aplikace se může lišit.</div>
+   </div>
+  </div>
+
+</div>
+ <div class="pata"><div><b>Bezpečné dveře CZ, KKSYSTEM</b> · Obchodní 36, Most · www.bezpecne-dvere.cz</div><div>Infolinka <b>+420 725 559 235</b> · str. 2/5</div></div>
+</section>
+
+<section class="page">
+ <div class="hl"><img src="{{LOGO}}" alt="Bezpečné dveře"><div class="t"><b>Chytrý zámek tedee PRO</b><br>Kalibrace a nastavení</div></div><div class="pas"></div>
+ <div class="obsah">
+  <div class="krok">
+   <div>
+    <h2><span class="n">4</span>Kalibrace – zámek se naučí Vaše dveře</h2>
+    <p>Kalibrace začne v aplikaci hned po spárování. Později ji najdete v <b>nastavení zámku</b> (Calibration). Při kalibraci <b>otáčíte zámkem rukou</b> a aplikace si zapamatuje rozsah otočení.</p>
+    <ol>
+     <li><b>Otevřete dveře</b>, ať vidíte, jak se vysouvají závory.</li>
+     <li><b>Zamykání:</b> otáčejte zámkem, dokud nejsou závory <b>úplně vysunuté</b>. Potvrďte v aplikaci.</li>
+     <li><b>Odemykání:</b> otáčejte zpět, dokud nejsou závory <b>úplně zasunuté</b>. Potvrďte v aplikaci.</li>
+     <li>Když jsou závory na konci a zámek se dá ještě kousek otočit, <b>dál neotáčejte</b>. Zbytečný pohyb prodlužuje otáčení zámku a víc vybíjí baterii.</li>
+     <li>Pokud máte zapnutou funkci <b>přitažení střelky</b> (Pull spring, otevře dveře jako zmáčknutí kliky), aplikace přidá ještě třetí krok. Proveďte ho v odemčeném stavu.</li>
+    </ol>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 200 190" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="10">
+     <!-- hrana dveří s závorami: zamčeno -->
+     <text x="50" y="14" text-anchor="middle" fill="#9b1c1c" font-weight="bold">ZAMČENO</text>
+     <rect x="20" y="22" width="40" height="150" rx="3" fill="#6b4a2f"/>
+     <g fill="#c0c6cc" stroke="#7d868e"><rect x="60" y="45" width="26" height="12" rx="2"/><rect x="60" y="92" width="26" height="12" rx="2"/><rect x="60" y="139" width="26" height="12" rx="2"/></g>
+     <text x="40" y="184" text-anchor="middle" fill="#5b6b61" font-size="9">závory úplně ven</text>
+     <!-- odemčeno -->
+     <text x="152" y="14" text-anchor="middle" fill="#14653a" font-weight="bold">ODEMČENO</text>
+     <rect x="122" y="22" width="40" height="150" rx="3" fill="#6b4a2f"/>
+     <g fill="#c0c6cc" stroke="#7d868e"><rect x="160" y="45" width="5" height="12" rx="1"/><rect x="160" y="92" width="5" height="12" rx="1"/><rect x="160" y="139" width="5" height="12" rx="1"/></g>
+     <text x="152" y="184" text-anchor="middle" fill="#5b6b61" font-size="9">závory zasunuté</text>
+     <path d="M92 98 h20" stroke="#e8650a" stroke-width="2.5" marker-end="url(#s)"/>
+     <defs><marker id="s" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#e8650a"/></marker></defs>
+    </svg>
+    <div class="pop">Kalibraci dělejte při otevřených dveřích, ať vidíte závory.</div>
+   </div>
+  </div>
+  <h2><span class="n">5</span>Doporučené nastavení zámku</h2>
+  <p>V aplikaci otevřete zámek a jeho <b>nastavení</b>. Nejčastěji se hodí:</p>
+  <div class="dva">
+   <ul>
+    <li><span class="k">Automatické zamykání</span> (Auto lock) – zámek se sám zamkne a určíte, za jak dlouho po odemčení.</li>
+    <li><span class="k">Přitažení střelky</span> (Pull spring) – po odemčení zámek ještě dotočí, jako byste zmáčkli kliku, a dveře se dají otevřít zatlačením.</li>
+    <li><span class="k">Tlačítko zámku</span> (Lock button) – zvolíte, k čemu půjde použít tlačítko na čelní straně zámku.</li>
+   </ul>
+   <ul>
+    <li><span class="k">Název</span> – pojmenujte zámek např. „Vchodové dveře“.</li>
+    <li><span class="k">Kalibrace</span> – zopakujete, když se zámek neotáčí do správných krajních poloh.</li>
+    <li><span class="k">Verze firmwaru</span> – zjistíte, jestli je zámek aktuální, a aktualizaci můžete spustit ručně. Bez Bridge se zámek sám neaktualizuje.</li>
+   </ul>
+  </div>
+
+</div>
+ <div class="pata"><div><b>Bezpečné dveře CZ, KKSYSTEM</b> · Obchodní 36, Most · www.bezpecne-dvere.cz</div><div>Infolinka <b>+420 725 559 235</b> · str. 3/5</div></div>
+</section>
+
+<section class="page">
+ <div class="hl"><img src="{{LOGO}}" alt="Bezpečné dveře"><div class="t"><b>Chytrý zámek tedee PRO</b><br>Sdílení přístupu a Apple Home</div></div><div class="pas"></div>
+ <div class="obsah">
+  <div class="krok" style="margin-top:3mm">
+   <div>
+    <h2><span class="n">6</span>Sdílení přístupu rodině</h2>
+    <p>Každý člen domácnosti si nainstaluje aplikaci tedee. Vy jim přístup nasdílíte:</p>
+    <ol>
+     <li>Na ovládací obrazovce zámku klepněte na <b>ikonu vlevo dole</b> (přístupy).</li>
+     <li>Vpravo nahoře klepněte na <b>+</b>.</li>
+     <li>Zadejte <b>e-mail</b> člověka, pod kterým se do tedee zaregistruje nebo přihlásí.</li>
+     <li>Zvolte roli <b>Administrátor</b> nebo <b>Host</b>.</li>
+     <li>Určete, jestli smí odemykat <b>jen u dveří</b>, nebo i na dálku (to funguje jen s Bridge).</li>
+     <li><b>Uložte.</b> Pozvaný dostane od tedee e-mail s pokyny ke stažení aplikace a registraci.</li>
+    </ol>
+    <p class="mut">Sdílet můžou jen Vlastník a Administrátor. Host vidí jen ovládání zámku.</p>
+   </div>
+   <div class="ilu" style="text-align:left">
+    <svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="10">
+     <g><circle cx="22" cy="24" r="14" fill="#123d27"/><circle cx="22" cy="19" r="5" fill="#fff"/><path d="M13 32 a9 7 0 0 1 18 0" fill="#fff"/>
+      <text x="44" y="21" font-weight="bold" fill="#123d27" font-size="11">Vlastník</text><text x="44" y="34" fill="#5b6b61" font-size="9">plná kontrola, dává přístupy</text></g>
+     <g transform="translate(0 50)"><circle cx="22" cy="24" r="14" fill="#1d8a4a"/><circle cx="22" cy="19" r="5" fill="#fff"/><path d="M13 32 a9 7 0 0 1 18 0" fill="#fff"/>
+      <text x="44" y="21" font-weight="bold" fill="#123d27" font-size="11">Administrátor</text><text x="44" y="34" fill="#5b6b61" font-size="9">jako vlastník, ale nejmenuje adminy</text></g>
+     <g transform="translate(0 100)"><circle cx="22" cy="24" r="14" fill="#e8650a"/><circle cx="22" cy="19" r="5" fill="#fff"/><path d="M13 32 a9 7 0 0 1 18 0" fill="#fff"/>
+      <text x="44" y="21" font-weight="bold" fill="#123d27" font-size="11">Host</text><text x="44" y="34" fill="#5b6b61" font-size="9">jen zamyká a odemyká</text></g>
+    </svg>
+    <div class="pop" style="text-align:center">Hostovi můžete dát přístup trvalý, opakovaný (např. jen ve všední dny) nebo dočasný.</div>
+   </div>
+  </div>
+
+  <div class="krok">
+   <div>
+    <h2><span class="n">7</span>Apple Home (nepovinné, jen iPhone)</h2>
+    <p>tedee PRO jde přidat do aplikace <b>Domácnost</b> (Apple Home) i bez Bridge, přes Bluetooth. Výrobce doporučuje tento postup:</p>
+    <ol>
+     <li>Nejdřív v aplikaci tedee <b>aktualizujte firmware</b> zámku.</li>
+     <li>Při přidávání zámku v aplikaci tedee v posledním kroku <b>zapněte přepínač Apple Home</b>. Pokud už je zámek přidaný, otevřete jeho nastavení, zvolte <b>HomeKit</b> a <b>Přidat do aplikace Domácnost</b>.</li>
+     <li>Potom zámek zkalibrujte v aplikaci tedee.</li>
+    </ol>
+    <p>Ovládání na dálku přes Apple Home funguje jen s <b>centrem domácnosti</b> (Apple TV, HomePod nebo iPad) v <b>dosahu Bluetooth zámku</b> a připojeným k internetu. Bez centra a mimo dosah ukáže Domácnost u zámku „Bez odezvy“.</p>
+    <p class="mut">Nastavení, historie, sdílení přístupu a aktualizace zůstávají v aplikaci tedee.</p>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="10">
+     <path d="M20 70 L100 18 L180 70" fill="none" stroke="#123d27" stroke-width="4" stroke-linejoin="round"/>
+     <rect x="34" y="66" width="132" height="72" fill="#f1f6f2" stroke="#123d27" stroke-width="2"/>
+     <circle cx="70" cy="102" r="20" fill="#c9ced3" stroke="#8a939b"/><rect x="66" y="83" width="8" height="4" fill="#f2c200"/>
+     <text x="70" y="134" text-anchor="middle" fill="#123d27" font-size="9">zámek</text>
+     <rect x="118" y="92" width="34" height="20" rx="3" fill="#1d2b22"/><text x="135" y="134" text-anchor="middle" fill="#123d27" font-size="9">centrum</text>
+     <path d="M93 102 q12 -10 22 0" fill="none" stroke="#1e63d6" stroke-width="2" stroke-dasharray="3 3"/>
+     <text x="104" y="88" text-anchor="middle" fill="#1e63d6" font-size="8.5">Bluetooth</text>
+    </svg>
+    <div class="pop">Centrum domácnosti (Apple TV, HomePod, iPad) musí být v dosahu zámku.</div>
+   </div>
+  </div>
+ </div>
+ <div class="pata"><div><b>Bezpečné dveře CZ, KKSYSTEM</b> · Obchodní 36, Most · www.bezpecne-dvere.cz</div><div>Infolinka <b>+420 725 559 235</b> · str. 4/5</div></div>
+</section>
+
+<section class="page">
+ <div class="hl"><img src="{{LOGO}}" alt="Bezpečné dveře"><div class="t"><b>Chytrý zámek tedee PRO</b><br>Nabíjení, kontrolky, péče</div></div><div class="pas"></div>
+ <div class="obsah">
+  <div class="krok">
+   <div>
+    <h2><span class="n">8</span>Nabíjení</h2>
+    <ul>
+     <li>Jedno nabití vydrží podle výrobce <b>až 6–10 měsíců</b>. Stav baterie vidíte v aplikaci v seznamu zařízení i na ovládací obrazovce.</li>
+     <li>Při poklesu na <b>15 %</b> Vás aplikace upozorní. Zámek v tu chvíli ještě funguje, nabijte ho ale co nejdřív.</li>
+     <li>Nabíjí se <b>kabelem z balení</b>: na straně zámku je port micro USB, do kterého se zacvakne <b>magnetický adaptér</b>. Druhý konec kabelu zapojte do nabíječky, powerbanky nebo počítače.</li>
+     <li><b>Zámek nemusíte sundávat ze dveří</b> – nabíjejte ho přímo na dveřích, třeba z powerbanky. Když se zámek při nabíjení otočí, magnet se bezpečně odpojí.</li>
+     <li>Úplné nabití trvá asi <b>6 hodin</b>, výrobce doporučuje nabíjet přes noc. Po nabití adaptér nemusí zůstat v zámku.</li>
+     <li>Když zámek delší dobu nepoužíváte, nabijte ho <b>aspoň jednou za 3 měsíce</b>.</li>
+    </ul>
+   </div>
+   <div class="ilu">
+    <svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg" font-family="Liberation Sans,Arial" font-size="10">
+     <rect x="8" y="10" width="70" height="130" rx="3" fill="#6b4a2f"/>
+     <circle cx="56" cy="74" r="38" fill="#c9ced3" stroke="#8a939b" stroke-width="2"/><circle cx="56" cy="74" r="29" fill="#dfe3e7"/>
+     <rect x="92" y="68" width="12" height="12" rx="2" fill="#555"/><circle cx="98" cy="74" r="3" fill="#d33"/>
+     <path d="M104 74 C130 74 130 120 160 120" fill="none" stroke="#333" stroke-width="4"/>
+     <rect x="158" y="110" width="34" height="22" rx="4" fill="#1d2b22"/><text x="175" y="145" text-anchor="middle" fill="#123d27" font-size="9">powerbanka</text>
+     <text x="112" y="58" fill="#e8650a" font-size="9">magnet</text><path d="M110 60 l-8 6" stroke="#e8650a" stroke-width="1.5"/>
+    </svg>
+    <div class="pop">Nabíjení přímo na dveřích přes magnetický adaptér.</div>
+   </div>
+  </div>
+
+  <div class="dva">
+   <div>
+    <h2><span class="n">9</span>Kontrolky a tlačítko</h2>
+    <table class="led">
+     <tr><td><span class="dot" style="background:#1d8a4a"></span>svítí zeleně</td><td>odemyká se</td></tr>
+     <tr><td><span class="dot" style="background:#e53935"></span>svítí červeně</td><td>zamyká se</td></tr>
+     <tr><td><span class="dot" style="background:#e53935"></span>bliká červeně</td><td>zámek se zasekl – zkontrolujte dveře, případně zopakujte kalibraci</td></tr>
+     <tr><td><span class="dot" style="background:#e53935"></span>3× za sebou červeně</td><td>slabá baterie – nabijte</td></tr>
+     <tr><td><span class="dot" style="background:#1e63d6"></span>modrá</td><td>nabíjení, kalibrace, zpožděné zamčení</td></tr>
+    </table>
+    <ul>
+     <li><b>Podržet 2 s</b> (vypnutý zámek) – zapnutí.</li>
+     <li><b>Podržet 1–5 s</b> – zpožděné zamčení, pokud ho máte zapnuté v aplikaci.</li>
+     <li><b>Podržet 5 s</b> – vypnutí (kontrolka pulzuje).</li>
+    </ul>
+   </div>
+   <div>
+    <h2><span class="n">10</span>Bezpečnost a péče</h2>
+    <ul>
+     <li>Zámek je jen do interiéru: <b>10–40 °C</b>, vlhkost max. 65 %. Nepolévejte ho, neotvírejte a neupravujte.</li>
+     <li>Baterie je vestavěná (Li-Po) a nedá se vyměnit. Nenechávejte nabíjení bez dozoru.</li>
+     <li>Výrobce uvádí, že zámek nemá být jediným prostředkem kontroly přístupu do prostor se zvýšenými nároky na zabezpečení.</li>
+     <li>S demontáží nebo přenastavením zámku Vám rádi pomůžeme.</li>
+    </ul>
+   </div>
+  </div>
+
+  <div class="box" style="margin-top:3mm">
+   <h3 style="margin-top:0">Něco nefunguje? Ozvěte se nám.</h3>
+   <p style="margin:0">Infolinka <b>+420 725 559 235</b> (Po–Čt 9:00–16:30), e-mail <b>chci@bezpecne-dvere.cz</b>. Uveďte prosím číslo své objednávky.<br>
+   Podrobné návody výrobce v angličtině: <b>tedee.com/knowledge-base</b></p>
+  </div>
+  <p class="zdroj">Návod jsme sestavili podle oficiálních podkladů výrobce tedee (tedee.com – znalostní báze: párování, kalibrace, nabíjení tedee PRO, Apple Home, sdílení přístupu, nastavení zámku; uživatelská příručka zámku tedee). Obrázky jsou ilustrační, vzhled aplikace se může s aktualizacemi měnit. Stav k prosinci 2026.</p>
+ </div>
+<div class="pata"><div><b>Bezpečné dveře CZ, KKSYSTEM</b> · Obchodní 36, Most · www.bezpecne-dvere.cz</div><div>Infolinka <b>+420 725 559 235</b> · str. 5/5</div></div>
+</section>
+</body></html>
