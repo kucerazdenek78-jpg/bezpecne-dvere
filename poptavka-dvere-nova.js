@@ -186,7 +186,7 @@
   var OBJ = MODE !== 'poptavka';
   function fv(n) { var el = form.elements[n]; return el && el.value != null ? String(el.value).trim() : ''; }
   function num(n) { var x = parseInt(fv(n).replace(/\s/g, ''), 10); return isNaN(x) ? 0 : x; }
-  var state = { model: null, step: 1, photos: {}, thumbs: {}, addr: null, trip: null };
+  var state = { model: null, step: 1, photos: {}, thumbs: {}, addr: null, trip: null, zam: null };
 
   /* ── kreslené obrázky (SVG) ── */
   function svgHardware(shape, col) {
@@ -336,7 +336,11 @@
     if (!state.zalohaTouched) setZaloha();
   }
   /* objednávka na IČO (fakturace na firmu / OSVČ / SVJ; Zdeněk 14. 12. 2026): záloha 70 % z ceny místo rezervace 10 000 Kč, doplatek hotově při předání, jinak na účtu den před montáží */
-  function icoOdber() { return val('fakturace') === BILLING[2]; }
+  /* 15. 12. 2026 (Zdeněk): u objednávky na IČO rozhodne prodejce – záloha 70 % (výchozí, pravidla výše), nebo jen rezervační poplatek 10 000 Kč a doplatek hotově na místě.
+     Při rezervaci se objednávka chová jako běžná (bez ico_odber), v datech je ico_platba = 'rezervace'. */
+  function firmaFak() { return val('fakturace') === BILLING[2]; }
+  function icoRez() { return OBJ && firmaFak() && val('ico_platba') === 'rezervace'; }
+  function icoOdber() { return firmaFak() && !icoRez(); }
   function icoProc() { return (window.BDPlatba && window.BDPlatba.icoProc) || 70; }
   function doplatekTxt(d) { return window.BDPlatba && window.BDPlatba.doplatekText ? window.BDPlatba.doplatekText(d) : 'po montáži hotově'; }
   function icoInfo() {   /* upozornění u fakturace na firmu (poptávka i objednávka) */
@@ -345,10 +349,23 @@
     if (!el) { el = document.createElement('p'); el.id = 'pqIcoInfo'; el.className = 'pq-help'; el.style.cssText = 'margin:.8rem 0 0;padding:.6rem .8rem;border-radius:10px;background:#fff4e8;border:1px solid #f3c99c;color:#7c2d0c'; c.parentNode.insertBefore(el, c.nextSibling); }
     el.textContent = window.BDPlatba && window.BDPlatba.icoPodminky ? window.BDPlatba.icoPodminky() : 'Objednávka na IČO (firma, OSVČ, SVJ): záloha 70 % z ceny zakázky po potvrzení objednávky. Doplatek hotově při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže. Bez zaplaceného doplatku klíče od dveří nepředáváme.';
     el.hidden = !icoOdber();
+    if (!OBJ) return;
+    var vb = $('#pqIcoPlatba');
+    if (!vb) {
+      vb = document.createElement('div'); vb.id = 'pqIcoPlatba'; vb.className = 'pq-block-in'; vb.style.marginTop = '.8rem';
+      vb.innerHTML = '<p class="pq-help" style="margin:0 0 .5rem"><b>Platba u objednávky na IČO *</b> – rozhodněte podle zákazníka.</p><div class="pq-chips">' +
+        '<label class="pq-opt pq-chip"><input type="radio" name="ico_platba" value="70" checked>Záloha ' + icoProc() + ' % + doplatek (hotově při předání, nebo na účet den před montáží)</label>' +
+        '<label class="pq-opt pq-chip"><input type="radio" name="ico_platba" value="rezervace">Rezervační poplatek 10 000 Kč + doplatek hotově na místě</label></div>' +
+        '<p class="pq-help" id="pqIcoRezInfo" style="margin:.5rem 0 0" hidden>Zvolen rezervační poplatek 10 000 Kč, zbytek zákazník doplatí hotově na místě po montáži (jako u soukromé osoby). Podmínky 70 % a „bez doplatku nejsou klíče“ se do objednávky nepíšou.</p>';
+      el.parentNode.insertBefore(vb, el.nextSibling);
+    }
+    vb.hidden = !firmaFak();
+    var ri = $('#pqIcoRezInfo'); if (ri) ri.hidden = !icoRez();
   }
-  function zalohaLabel() { if (OBJ && icoOdber()) return 'Záloha'; var m = MODELS[state.model]; return m && m.order ? m.order.zalohaLabel : 'Záloha'; }
+  function zalohaLabel() { if (OBJ && icoOdber()) return 'Záloha'; if (icoRez()) return 'Rezervace'; var m = MODELS[state.model]; return m && m.order ? m.order.zalohaLabel : 'Záloha'; }
   function defaultZaloha() {
     var m = MODELS[state.model]; if (!m) return 0; var z = m.order.zaloha;
+    if (icoRez()) return 10000;   /* IČO s rezervačním poplatkem */
     if (z === 'sklad') { var sk = false; m.shades.forEach(function (sh) { if (sh[0] === val('odstin') && sh[2]) sk = true; }); return val('odstin') ? (sk ? 0 : 10000) : 0; }
     return z == null ? 0 : z;
   }
@@ -382,6 +399,8 @@
     if (d.souradnice) state.addr = { lon: d.souradnice[0], lat: d.souradnice[1], picked: true, key: addrKey() };
     if (d.doprava_km != null) { state.trip = { km: d.doprava_km, fee: d.doprava_cena == null ? null : d.doprava_cena, forKey: addrKey() }; showTrip(); }
     state.fromRef = d.cislo || '';
+    /* zaměření z kartotéky (lib/zamereni-odkaz.php přes bd_odkazy, 15. 12. 2026): objekt = co se zaměřilo, 0 = kartotéka zaměření nemá, chybí = nevíme (starší odkaz z e-mailu) */
+    state.zam = d.zam === 0 ? 0 : (d.zam && typeof d.zam === 'object' ? d.zam : null);
     var fm = location.hash.match(/&f=([A-Za-z0-9_.~-]+)/), nPh = 0;
     if (fm) fm[1].split('~').forEach(function (part) {
       var i = part.indexOf('.'), name = part.slice(0, i), data = part.slice(i + 1);
@@ -508,7 +527,44 @@
     $('#sumNote').textContent = (dphRezim() === 'pdp' ? 'Bez DPH (přenesená daňová povinnost), vč. ' : dphRezim() === '21' ? 'Vč. 21 % DPH, ' : 'Vč. 12 % DPH, ') + 'montáže na klíč a odvozu starých dveří. ' +
       (state.trip && state.trip.km != null ? '' : 'Doprava do 40 km zdarma, přesně ji spočítáme podle adresy montáže.') +
       (m.masonry ? ' Případné zednické práce upřesníme podle stavu zdi.' : ' Bez příplatku za cihlu a zapuštěnou zárubeň.');
+    sumExtra();
   }
+  /* Souhrn vpravo (jen objednavka-nova.html, 15. 12. 2026 – přání Zdeňka): výrazně strana (podle pantů, 1. slovo otevírání) a šířka 80 / 90,
+     co se zaměřilo (z kartotéky) a malé fotky od zákazníka z boxu Fotky z poptávky. Nic se tím netiskne ani neposílá. */
+  function stranaOt(v) { v = String(v || ''); var s = /^\s*lev/i.test(v) ? 'L' : /^\s*prav/i.test(v) ? 'P' : ''; return s ? s + (/\bven\b/i.test(v) ? 'ven' : 'dovnitř') : ''; }
+  function sumExtra() {
+    var kb = $('#sumKey'); if (!kb) return;
+    var m = MODELS[state.model]; if (!m) { kb.hidden = true; $('#sumZam').hidden = true; $('#sumFoto').hidden = true; return; }
+    var ot = val('otevirani'), si = val('sire'), st = stranaOt(ot);
+    var smer = ot ? ot.replace(/^\s*(levé|pravé)\s*/i, '').replace(/[()]/g, '').replace(/\s+klika/, ' · klika') : '';
+    kb.hidden = false;
+    kb.innerHTML = '<div class="pq-key-row"><span class="pq-key' + (st ? '' : ' pq-key-chybi') + '"><small>Strana</small>' + (st ? (st[0] === 'L' ? 'LEVÉ' : 'PRAVÉ') : 'nevybráno') + '</span>' +
+      '<span class="pq-key' + (si && si !== 'Nevím' ? '' : ' pq-key-chybi') + '"><small>Šířka</small>' + (si ? (si === 'Nevím' ? 'nevím' : esc(si) + ' cm') : 'nevybráno') + '</span></div>' +
+      (smer ? '<div class="pq-key-smer">' + esc(smer) + '</div>' : '');
+    var zb = $('#sumZam'), z = state.zam;
+    if (z && typeof z === 'object') {
+      var o = Array.isArray(z.o) ? z.o : [], h = '<div class="pq-zam-h">📐 Zaměřeno' + (z.k ? ' <small>' + esc(z.k) + '</small>' : '') + '</div>';
+      o.forEach(function (x) { h += '<div class="pq-zam-l">' + esc(x && x.t || '') + '</div>'; });
+      if (z.x) h += '<div class="pq-zam-m">' + esc(z.x) + '</div>';
+      if (z.p) h += '<div class="pq-zam-m"><i>' + esc(z.p) + '</i></div>';
+      var zo = o.map(function (x) { return stranaOt(x && x.ot); }).filter(Boolean);
+      if (st && zo.length && zo.indexOf(st) < 0) h += '<div class="pq-zam-w">⚠ Otevírání v objednávce nesedí se zaměřením – zkontroluj stranu.</div>';
+      zb.className = 'pq-sum-zam'; zb.innerHTML = h; zb.hidden = false;
+    } else if (z === 0) { zb.className = 'pq-sum-zam pq-zam-ne'; zb.innerHTML = '📐 Zaměření: <b>nezaměřeno</b> <small>(v kartotéce není zapsané)</small>'; zb.hidden = false; }
+    else { zb.hidden = true; zb.innerHTML = ''; }
+    var fb = $('#sumFoto'), fh = '';
+    [['fotka_dveri', 'Dveře od zákazníka'], ['fotka_zarubne', 'Zárubeň']].forEach(function (p) {
+      var img = state.photos[p[0]] && $('.pq-photo[data-photo="' + p[0] + '"] img');
+      if (img && img.src) fh += '<button type="button" class="pq-sum-foto" data-src="' + esc(img.src) + '" title="' + p[1] + ' – zvětšit"><img src="' + esc(img.src) + '" alt="' + p[1] + '"><span>' + p[1] + '</span></button>';
+    });
+    fb.innerHTML = fh; fb.hidden = !fh;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.pq-sum-foto'); if (!b) return;
+    var ov = document.createElement('div'); ov.className = 'pq-foto-ov'; ov.innerHTML = '<img src="' + esc(b.getAttribute('data-src')) + '" alt=""><span>✕</span>';
+    var zav = function () { ov.remove(); document.removeEventListener('keydown', klav); }, klav = function (k) { if (k.key === 'Escape') zav(); };
+    ov.addEventListener('click', zav); document.addEventListener('keydown', klav); document.body.appendChild(ov);
+  });
 
   /* ── kroky a validace ── */
   function required1() {
@@ -606,6 +662,7 @@
       d.tl_zdi = fv('tl_zdi'); d.termin = fv('termin'); d.termin_datum = fv('termin_datum'); d.interni = fv('interni');
       d.zaloha_label = zalohaLabel(); d.zaloha = zaloha(); d.doplatek = Math.max(0, r.total - d.zaloha);
       if (icoOdber()) { d.ico_odber = true; d.zaloha_proc = icoProc(); }
+      else if (icoRez()) d.ico_platba = 'rezervace';   /* IČO, ale jen rezervace 10 000 Kč + doplatek hotově (15. 12. 2026) */
       d.zaloha_platba = val('zaloha_platba') === 'hotove' ? 'hotove' : 'prevod';   /* jak zákazník zaplatí – NE že už zaplatil */
       d.cena_zakladni_bezna = m.regular || m.price;
       if (window.BDKupon) { var kup = window.BDKupon.data(); if (kup) d.kupon = kup; }   /* slevový kupon / dárkový poukaz (poukaz/kupon-objednavka.js), sleva je v řádku Sleva */
@@ -679,7 +736,7 @@
       img.src = url;
     });
   }
-  function showPhoto(box, blob) { var pv = $('img', box); pv.src = URL.createObjectURL(blob); pv.hidden = false; box.classList.add('has'); }
+  function showPhoto(box, blob) { var pv = $('img', box); pv.src = URL.createObjectURL(blob); pv.hidden = false; box.classList.add('has'); sumExtra(); }
   $$('.pq-photo').forEach(function (box) {
     var input = $('input', box), name = box.getAttribute('data-photo');
     input.addEventListener('change', function () {
@@ -1011,6 +1068,7 @@
       if (OBJ) { state.zalohaTouched = false; setZaloha(); }
       icoInfo();   /* IČO ↔ soukromá osoba: záloha se přepočítá (70 % / rezervace podle modelu) */
     }
+    if (OBJ && t.name === 'ico_platba') { state.zalohaTouched = false; setZaloha(); icoInfo(); }   /* IČO: 70 % ↔ rezervace 10 000 Kč */
     if (t.classList && t.classList.contains('bad')) t.classList.remove('bad');
     updateSummary();
   });
@@ -1063,6 +1121,7 @@
     });
     if (state.addr) sn.addr = { lon: state.addr.lon, lat: state.addr.lat, picked: !!state.addr.picked };
     if (state.trip) sn.trip = { km: state.trip.km, fee: state.trip.fee };
+    if (state.zam != null) sn.zam = state.zam;   /* zaměření z kartotéky zůstane i v rozpracované objednávce */
     var names = Object.keys(state.photos), total = 0;
     return Promise.all(names.map(function (n) { return blobB64(state.photos[n]).then(function (b) { return [n, b]; }); })).then(function (list) {
       list.forEach(function (x) { if (x[1] && total + x[1].length < 4300000) { sn.photos[x[0]] = x[1]; total += x[1].length; } else if (x[1]) sn.fotekVynechano = true; });
@@ -1091,6 +1150,8 @@
   function b64Blob(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: 'image/jpeg' }); }
   function kObnov(sn) {
     state.missing = [];
+    icoInfo();   /* volba platby u IČO musí existovat dřív, než se obnoví zaškrtnutí */
+    if (sn.zam !== undefined) state.zam = sn.zam;
     if (sn.model_kod && MODELS[sn.model_kod]) {
       var mr = form.querySelector('input[name="model"][value="' + sn.model_kod + '"]'); if (mr) mr.checked = true; state.model = sn.model_kod; buildOptions(sn.model_kod);
     }

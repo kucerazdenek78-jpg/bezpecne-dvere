@@ -46,7 +46,7 @@
   /* objednávka na IČO – firma, OSVČ, SVJ (Zdeněk 14. 12. 2026): místo rezervace 10 000 Kč záloha 70 % z ceny zakázky;
      doplatek hotově při předání, jinak musí být připsán na účet zhotovitele nejpozději den před montáží */
   var ICO_PROC = 70;
-  function ico(d) { return !!d && (d.ico_odber === true || /firma/i.test(String(d.fakturace || ''))); }
+  function ico(d) { return !!d && d.ico_platba !== 'rezervace' && (d.ico_odber === true || /firma/i.test(String(d.fakturace || ''))); }   /* ico_platba 'rezervace' = prodejce u IČO zvolil rezervaci 10 000 Kč (15. 12. 2026) */
   function icoZaloha(total) { return Math.round((Number(total) || 0) * ICO_PROC / 100); }
   var ICO_DOPLATEK = 'hotově při předání, nebo převodem tak, aby byl připsán na účet zhotovitele nejpozději den před termínem montáže';
   function doplatekText(d) { return ico(d) ? ICO_DOPLATEK : 'po montáži hotově'; }
