@@ -41,13 +41,19 @@
   }
   function popis(p) { return p.nazev + ' ' + p.cislo; }
 
+  // Je tento kupon / poukaz už ve slevě? (např. po načtení rozpracované objednávky nebo druhým kliknutím) – 15. 12. 2026
+  function uzVeSleve(p) { return new RegExp('(^|[^0-9])' + p.cislo.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '([^0-9]|$)').test(st.value); }
   function pouzij(p, volby) {
     volby = volby || {};
+    if (vybrany && vybrany.cislo === p.cislo) return;   // stejný kupon podruhé nikdy
     if (vybrany) odeber(true);
-    puvodni = { kc: sk.value, text: st.value };
+    var uz = uzVeSleve(p);   // sleva z tohoto kuponu už v polích je → jen převzít, nic nepřičítat
     var prev = num(sk.value), prevT = st.value.trim();
-    sk.value = String(prev + p.hodnota);
-    st.value = (prevT ? prevT + ' + ' : '') + popis(p) + (volby.po_platnosti ? ' (po platnosti)' : '');
+    puvodni = uz ? { kc: String(Math.max(0, prev - p.hodnota) || ''), text: prevT.replace(new RegExp('\\s*\\+?\\s*' + (p.nazev + ' ' + p.cislo).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '( \\(po platnosti\\))?'), '').replace(/^\s*\+\s*/, '') } : { kc: sk.value, text: st.value };
+    if (!uz) {
+      sk.value = String(prev + p.hodnota);
+      st.value = (prevT ? prevT + ' + ' : '') + popis(p) + (volby.po_platnosti ? ' (po platnosti)' : '');
+    } else if (/\(po platnosti\)/.test(st.value)) volby.po_platnosti = true;
     vybrany = { cislo: p.cislo, kod: p.kod || '', druh: p.druh, hodnota: p.hodnota, platnost_do: p.platnost_do, po_platnosti: !!volby.po_platnosti, potvrzeno: !!volby.potvrzeno };
     fire(sk); fire(st);
     $nab.innerHTML = '';
@@ -62,6 +68,8 @@
   }
 
   function karta(p, zKodu) {
+    if (!vybrany && uzVeSleve(p) && (p.platny || p.druh === 'kupon')) { pouzij(p, { potvrzeno: zKodu && p.kontakt_sedi === false }); return document.createTextNode(''); }
+    if (vybrany && vybrany.cislo === p.cislo) return document.createTextNode('');
     var div = document.createElement('div'), lze = p.platny, poPl = !p.platny && p.druh === 'kupon' && /propadl/.test(p.duvod || '');
     div.className = 'kp-card ' + (lze ? 'ok' : poPl ? 'warn' : 'err');
     div.innerHTML = (lze ? '🏷️ Zákazník má <b>' : poPl ? '⚠️ Zákazník měl <b>' : '⛔ <b>') + esc(popis(p)) + '</b> na <b>' + kc(p.hodnota) + '</b>' +
@@ -73,6 +81,7 @@
       var b = document.createElement('button'); b.type = 'button'; b.className = 'kp-btn' + (poPl ? ' or' : '');
       b.textContent = lze ? 'Odečíst ' + kc(p.hodnota) + ' v objednávce' : 'Přesto poskytnout slevu ' + kc(p.hodnota);
       b.onclick = function () {
+        if (vybrany && vybrany.cislo === p.cislo) return;
         var v = { po_platnosti: poPl };
         if (poPl && !confirm('Kupon ' + p.cislo + ' ' + p.duvod + '.\nOpravdu dát zákazníkovi slevu ' + kc(p.hodnota) + '?')) return;
         if (p.druh === 'kupon' && zKodu && p.kontakt_sedi === false) {
@@ -119,6 +128,7 @@
     el.addEventListener('input', function () { clearTimeout(casovac); casovac = setTimeout(function () { hledejKontakt(false); }, 900); });
   });
   setTimeout(function () { hledejKontakt(false); }, 1500);   // údaje předvyplněné z nabídky (#d=…)
+  setInterval(function () { hledejKontakt(false); }, 4000);   // rozpracovaná objednávka plní pole bez událostí; dotaz jde jen při změně kontaktu
   document.addEventListener('visibilitychange', function () { if (!document.hidden) hledejKontakt(false); });
 
   window.BDKupon = {
