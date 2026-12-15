@@ -834,7 +834,7 @@
         ['Číslo objednávky', d.obj_cislo], ['Prodavač', d.prodavac], ['Z poptávky', d.z_poptavky || '–'], ['Číslo OP', d.op || '–'], ['Interní poznámka', d.interni || '–'],
         ['Cena celkem', kc(d.cena_celkem) + ' ' + dphText(d.dph_rezim)], ['DPH (pro účetnictví)', d.dph_rezim === 'pdp' ? 'přenesená daňová povinnost, základ ' + kc(d.cena_bez_dph) : d.dph_sazba + ' %, základ ' + kc(d.cena_bez_dph) + ', DPH ' + kc(d.dph_kc)], ['Záloha / doplatek', kc(d.zaloha) + ' / ' + kc(d.doplatek)],
         ['Předávací list', plist ? 'v příloze – předvyplněný, jen pro prodejce' : 'nepodařilo se vytvořit – použijte prázdný z panelu'],
-        ['Voucher Doporuč a získej', voucher ? 'poslán zákazníkovi s objednávkou' : '–'], ['data_json', JSON.stringify(d)]];
+        ['Voucher Doporuč a získej', voucher ? 'poslán zákazníkovi s objednávkou' + (P.voucherSkrtnout && P.voucherSkrtnout(d) ? ' (3. voucher přeškrtnutý – čerpán slevový kupon)' : '') : '–'], ['data_json', JSON.stringify(d)]];
       // předávací list jen prodejcům (interní e-mail), zákazník ho nedostane; voucher jde jen zákazníkovi
       var intFiles = []; if (pdf) intFiles.push({ name: 'objednavka_pdf', file: 'Objednavka-' + d.obj_cislo + '.pdf', blob: pdf }); /* PDF objednávky se uloží i do kartotéky */ if (plist) intFiles.push({ name: 'predavaci_list_pdf', file: 'Predavaci-list-' + d.obj_cislo + '.pdf', blob: plist });
       var ix = d.email ? { reply_to: d.email } : {};
@@ -845,7 +845,8 @@
       var files = pdf ? [{ name: 'objednavka_pdf', file: 'Objednavka-' + d.obj_cislo + '.pdf', blob: pdf }] : [];
       if (voucher) files.push({ name: 'voucher_doporuc_a_ziskej_pdf', file: 'Voucher-Doporuc-a-ziskej.pdf', blob: voucher });
       var cf = customerFields(d);
-      if (voucher) cf.push(['Doporuč a získej', 'V příloze posíláme vouchery na slevu 1 000 Kč pro vaše známé na dveře PREMIUM 60. Za každé úspěšné doporučení dostanete po montáži 1 500 Kč (nejvýše za 3 doporučení). Pravidla: www.bezpecne-dvere.cz']);
+      var vSkrt = !!(voucher && P.voucherSkrtnout && P.voucherSkrtnout(d));
+      if (voucher) cf.push(['Doporuč a získej', (vSkrt ? 'V příloze posíláme 2 platné vouchery na slevu 1 000 Kč pro vaše známé na dveře PREMIUM 60 (třetí je přeškrtnutý, protože v této objednávce už byla čerpána sleva ze slevového kuponu).' : 'V příloze posíláme vouchery na slevu 1 000 Kč pro vaše známé na dveře PREMIUM 60.') + ' Za každé úspěšné doporučení dostanete po montáži 1 500 Kč (nejvýše za 3 doporučení). Pravidla: www.bezpecne-dvere.cz']);
       // zákazníkovi jde e-mail jen s jeho adresou; bez e-mailu dostane objednávku s PDF jen obchod
       var ctyp = d.email ? 'objednavka_zakaznik' : 'objednavka_interni', cx = d.email ? { email_zakaznik: d.email, prodavac: d.prodavac } : {};
       if (!files.length) { custOk = true; return sendFields(ctyp, cf, [], d.obj_cislo, cx); }

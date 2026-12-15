@@ -352,6 +352,23 @@
   var VOUCHER_PLATI_DO = '2026-12-31';   // akce platí do 31. 12. 2026 nebo do odvolání – po tomto dni se voucher nepřikládá
   var VOUCHER_RADKY = [79.8, 360.3, 641.5];   // yMin popisku „Doporučuje“ na 1.–3. voucheru (pt od horního okraje)
   function voucherActive() { return new Date().toISOString().slice(0, 10) <= VOUCHER_PLATI_DO; }
+  /* Zákazník už čerpal slevový kupon (pobídka) → 3. voucher přeškrtnutý, platí jen 2 (Zdeněk 15. 12. 2026). */
+  function voucherSkrtnout(d) {
+    if (d && d.kupon && d.kupon.druh === 'kupon') return true;
+    return !!(d && d.polozky || []).some(function (p) { return p && p.co === 'Sleva' && /slevov[ýy] kupon/i.test(p.volba || ''); });
+  }
+  function voucherPreskrtni(page, H, fnt, L) {
+    var x0 = 22, x1 = 572, yT = 578, yB = 826, red = L.rgb(0.75, 0.1, 0.1);   // 3. voucher (pt od horního okraje)
+    page.drawRectangle({ x: x0, y: H - yB, width: x1 - x0, height: yB - yT, color: L.rgb(1, 1, 1), opacity: 0.55 });
+    page.drawLine({ start: { x: x0, y: H - yT }, end: { x: x1, y: H - yB }, thickness: 3, color: red, opacity: 0.85 });
+    page.drawLine({ start: { x: x0, y: H - yB }, end: { x: x1, y: H - yT }, thickness: 3, color: red, opacity: 0.85 });
+    var t1 = 'NEPLATÍ', t2 = 'Sleva ze slevového kuponu už byla čerpána v této objednávce.', t3 = 'Platí 2 vouchery výše.';
+    var w = Math.max(fnt.widthOfTextAtSize(t1, 22), fnt.widthOfTextAtSize(t2, 10.5), fnt.widthOfTextAtSize(t3, 10.5)) + 28, cx = (x0 + x1) / 2, yc = (yT + yB) / 2;
+    page.drawRectangle({ x: cx - w / 2, y: H - yc - 34, width: w, height: 66, color: L.rgb(1, 1, 1), borderColor: red, borderWidth: 2 });
+    page.drawText(t1, { x: cx - fnt.widthOfTextAtSize(t1, 22) / 2, y: H - yc + 8, size: 22, font: fnt, color: red });
+    page.drawText(t2, { x: cx - fnt.widthOfTextAtSize(t2, 10.5) / 2, y: H - yc - 10, size: 10.5, font: fnt, color: L.rgb(0.2, 0.2, 0.2) });
+    page.drawText(t3, { x: cx - fnt.widthOfTextAtSize(t3, 10.5) / 2, y: H - yc - 25, size: 10.5, font: fnt, color: L.rgb(0.2, 0.2, 0.2) });
+  }
   function buildVoucher(d) {
     if (!voucherActive()) return Promise.resolve(null);
     return preparePL().then(function (b) {
@@ -362,9 +379,11 @@
             pdf.registerFontkit(window.fontkit);
             return pdf.embedFont(b[1], { subset: true }).then(function (fnt) {
               var page = pdf.getPages()[0], H = page.getHeight(), name = (d.jmeno + ' ' + d.prijmeni).trim();
-              if (!name) return pdf.save();
+              if (!name) { if (voucherSkrtnout(d)) voucherPreskrtni(page, H, fnt, L); return pdf.save(); }
               var sz = 10.5; while (sz > 7 && fnt.widthOfTextAtSize(name, sz) > 280) sz -= 0.25;
-              VOUCHER_RADKY.forEach(function (yTop) { page.drawText(name, { x: 268, y: H - (yTop + 8.6), size: sz, font: fnt, color: L.rgb(0.07, 0.24, 0.15) }); });
+              var skrt = voucherSkrtnout(d);
+              VOUCHER_RADKY.forEach(function (yTop, i) { if (skrt && i === 2) return; page.drawText(name, { x: 268, y: H - (yTop + 8.6), size: sz, font: fnt, color: L.rgb(0.07, 0.24, 0.15) }); });
+              if (skrt) voucherPreskrtni(page, H, fnt, L);
               return pdf.save();
             });
           });
@@ -372,5 +391,5 @@
     }).then(function (bytes) { return bytes ? new Blob([bytes], { type: 'application/pdf' }) : null; });
   }
 
-  window.PoptavkaPDF = { prepare: prepare, build: build, buildOrder: buildOrder, buildHandover: buildHandover, buildVoucher: buildVoucher, voucherActive: voucherActive, preparePL: preparePL };
+  window.PoptavkaPDF = { prepare: prepare, build: build, buildOrder: buildOrder, buildHandover: buildHandover, buildVoucher: buildVoucher, voucherActive: voucherActive, voucherSkrtnout: voucherSkrtnout, preparePL: preparePL };
 })();
