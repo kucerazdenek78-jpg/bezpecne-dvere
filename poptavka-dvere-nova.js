@@ -608,6 +608,7 @@
       if (icoOdber()) { d.ico_odber = true; d.zaloha_proc = icoProc(); }
       d.zaloha_platba = val('zaloha_platba') === 'hotove' ? 'hotove' : 'prevod';   /* jak zákazník zaplatí – NE že už zaplatil */
       d.cena_zakladni_bezna = m.regular || m.price;
+      if (window.BDKupon) { var kup = window.BDKupon.data(); if (kup) d.kupon = kup; }   /* slevový kupon / dárkový poukaz (poukaz/kupon-objednavka.js), sleva je v řádku Sleva */
     }
     return d;
   }
@@ -627,6 +628,7 @@
     if (OBJ) {
       rows[10] = ['Cena celkem', kc(d.cena_celkem) + ' ' + dphText(d.dph_rezim) + ' a montáže' + (d.dph_rezim === 'pdp' ? '' : ' (základ ' + kc(d.cena_bez_dph) + ', DPH ' + kc(d.dph_kc) + ')'), 1];
       rows.splice(11, 0, ['Záloha / doplatek', kc(d.zaloha) + (d.ico_odber ? ' (' + (d.zaloha_proc || 70) + ' %)' : '') + ' / ' + kc(d.doplatek) + ' ' + doplatekTxt(d), 1]);
+      (d.polozky || []).forEach(function (p) { if (p.co === 'Sleva' && p.priplatek < 0) rows.splice(12, 0, ['Sleva', (p.volba ? p.volba + ': ' : '') + '− ' + kc(-p.priplatek) + ' (už odečteno z ceny)', 1]); });   /* i sleva z kuponu / poukazu – vidí ji zákazník v e-mailu i prodejce v rekapitulaci */
       rows.push(['Číslo OP', d.op, 2], ['Zvonek', d.zvonek, 2]);
       rows.push(['Číslo objednávky', d.obj_cislo, 3], ['Datum', d.obj_datum ? new Date(d.obj_datum).toLocaleDateString('cs-CZ') : '', 3], ['Prodavač', d.prodavac, 3],
         ['Tloušťka zárubně', d.tl_zarubne, 3], ['Zeď', [d.zed, d.tl_zdi ? d.tl_zdi + ' cm' : ''].filter(Boolean).join(', '), 3],
@@ -794,6 +796,7 @@
     }).then(function () {
       kHotovo(d.obj_cislo);
       $('#doneRef').textContent = d.obj_cislo;
+      if (d.kupon && window.BDKupon) window.BDKupon.uplatnit(d);   /* označí kupon jako uplatněný na NAS */
       var w = $('#doneWarn');
       if (!d.email) { w.innerHTML = 'Zákazník nemá vyplněný e-mail – objednávka odešla jen vám. PDF si stáhněte a předejte mu ho.'; w.hidden = false; }
       else if (!custOk) { w.innerHTML = 'E-mail odešel, ale bez přiloženého PDF. Stáhněte si PDF a pošlete ho zákazníkovi tlačítkem „Poslat zákazníkovi“.'; w.hidden = false; }
