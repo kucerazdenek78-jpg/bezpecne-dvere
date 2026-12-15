@@ -4,6 +4,8 @@
  * – Kód z kuponu / dárkového poukazu jde zadat ručně (pole „Kód kuponu / poukazu“ v oddílu Doprava a sleva).
  * – Použitý kupon vyplní pole Sleva (Kč) a Důvod slevy → v souhrnu, PDF objednávky a e-mailu je řádek „Sleva: Slevový kupon DP …“.
  * – Po odeslání objednávky ho NAS (poukaz-objednavka.php) označí jako uplatněný a zapíše do historie objednávky i poukazu.
+ * Kolo slev (15. 12. 2026): poukaz z kola má slevu v % (p.procento) – částka = % z ceny dveří PREMIUM 60 (window.BDKoloZaklad v poptavka-dvere-nova.js),
+ *   při změně provedení se přepočítá; jiný model = nelze; s jinou slevou se nesčítá (prodejce potvrdí nahrazení).
  * Napojení: poptavka-dvere-nova.js volá BDKupon.data() (do dat objednávky jako d.kupon) a po odeslání BDKupon.uplatnit(d). */
 (function () {
   var form = document.getElementById('pq');
@@ -39,7 +41,8 @@
     var u = API + '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
     return fetch(u, { credentials: 'omit' }).then(function (r) { return r.json(); });
   }
-  function popis(p) { return p.nazev + ' ' + p.cislo; }
+  function popis(p) { return p.nazev + ' ' + p.cislo + (p.procento ? ' (' + p.procento + ' %)' : ''); }
+  function koloKc(proc) { var z = window.BDKoloZaklad ? window.BDKoloZaklad() : 0; return z > 0 ? Math.round(z * proc / 100) : 0; }
 
   // Je tento kupon / poukaz už ve slevě? (např. po načtení rozpracované objednávky nebo druhým kliknutím) – 15. 12. 2026
   function uzVeSleve(p) { return new RegExp('(^|[^0-9])' + p.cislo.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '([^0-9]|$)').test(st.value); }
@@ -49,15 +52,18 @@
     if (vybrany) odeber(true);
     var uz = uzVeSleve(p);   // sleva z tohoto kuponu už v polích je → jen převzít, nic nepřičítat
     var prev = num(sk.value), prevT = st.value.trim();
-    puvodni = uz ? { kc: String(Math.max(0, prev - p.hodnota) || ''), text: prevT.replace(new RegExp('\\s*\\+?\\s*' + (p.nazev + ' ' + p.cislo).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '( \\(po platnosti\\))?'), '').replace(/^\s*\+\s*/, '') } : { kc: sk.value, text: st.value };
-    if (!uz) {
+    puvodni = uz ? { kc: String(Math.max(0, prev - p.hodnota) || ''), text: prevT.replace(new RegExp('\\s*\\+?\\s*' + popis(p).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '( \\(po platnosti\\))?'), '').replace(/^\s*\+\s*/, '') } : { kc: sk.value, text: st.value };
+    if (!uz && volby.nahradit) {   // Kolo slev se s jinou slevou nesčítá → prodejce potvrdil nahrazení
+      sk.value = String(p.hodnota);
+      st.value = popis(p) + (volby.po_platnosti ? ' (po platnosti)' : '');
+    } else if (!uz) {
       sk.value = String(prev + p.hodnota);
       st.value = (prevT ? prevT + ' + ' : '') + popis(p) + (volby.po_platnosti ? ' (po platnosti)' : '');
     } else if (/\(po platnosti\)/.test(st.value)) volby.po_platnosti = true;
-    vybrany = { cislo: p.cislo, kod: p.kod || '', druh: p.druh, hodnota: p.hodnota, platnost_do: p.platnost_do, po_platnosti: !!volby.po_platnosti, potvrzeno: !!volby.potvrzeno };
+    vybrany = { cislo: p.cislo, kod: p.kod || '', druh: p.druh, hodnota: p.hodnota, procento: p.procento || 0, platnost_do: p.platnost_do, po_platnosti: !!volby.po_platnosti, potvrzeno: !!volby.potvrzeno };
     fire(sk); fire(st);
     $nab.innerHTML = '';
-    $stav.innerHTML = '<div class="kp-card ok">✅ <b>' + esc(popis(p)) + '</b> – odečteno <b>' + kc(p.hodnota) + '</b>' + (volby.po_platnosti ? ' <b>(po platnosti, rozhodl prodejce)</b>' : '') +
+    $stav.innerHTML = '<div class="kp-card ok">✅ <b>' + esc(popis(p)) + '</b> – odečteno <b><span id="kpKc">' + kc(p.hodnota) + '</span></b>' + (p.procento ? ' (' + p.procento + ' % z ceny dveří, při změně provedení se přepočítá)' : '') + (volby.po_platnosti ? ' <b>(po platnosti, rozhodl prodejce)</b>' : '') +
       '. V souhrnu vpravo, v PDF objednávky i v e-mailu zákazníkovi je řádek „Sleva“. Po odeslání objednávky se kupon označí jako uplatněný.' +
       '<br><button type="button" class="kp-btn sec" id="kpOdeber">Odebrat slevu z kuponu</button></div>';
     $stav.querySelector('#kpOdeber').onclick = function () { odeber(false); };
@@ -68,6 +74,15 @@
   }
 
   function karta(p, zKodu) {
+    if (p.procento) {   // Kolo slev: částka z aktuální ceny dveří PREMIUM 60
+      p.hodnota = koloKc(p.procento);
+      if (!p.hodnota && p.platny) {
+        if (vybrany && vybrany.cislo === p.cislo) return document.createTextNode('');
+        var e0 = document.createElement('div'); e0.className = 'kp-card err';
+        e0.innerHTML = '🎡 Zákazník má <b>' + esc(popis(p)) + '</b>, platí do ' + esc(p.platnost_text) + ', ale <b>jen na dveře PREMIUM 60</b>. Vyberte model PREMIUM 60 a načtěte kód znovu.';
+        return e0;
+      }
+    }
     if (!vybrany && uzVeSleve(p) && (p.platny || p.druh === 'kupon')) { pouzij(p, { potvrzeno: zKodu && p.kontakt_sedi === false }); return document.createTextNode(''); }
     if (vybrany && vybrany.cislo === p.cislo) return document.createTextNode('');
     var div = document.createElement('div'), lze = p.platny, poPl = !p.platny && p.druh === 'kupon' && /propadl/.test(p.duvod || '');
@@ -79,7 +94,7 @@
       (lze && p.druh === 'kupon' && zKodu && p.kontakt_sedi === false ? '<br><b>Pozor:</b> kupon je nepřenosný a e-mail ani telefon v objednávce s ním nesedí.' : '') + '<br>';
     if (lze || poPl) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'kp-btn' + (poPl ? ' or' : '');
-      b.textContent = lze ? 'Odečíst ' + kc(p.hodnota) + ' v objednávce' : 'Přesto poskytnout slevu ' + kc(p.hodnota);
+      b.textContent = lze ? 'Odečíst ' + (p.procento ? p.procento + ' % = ' : '') + kc(p.hodnota) + ' v objednávce' : 'Přesto poskytnout slevu ' + kc(p.hodnota);
       b.onclick = function () {
         if (vybrany && vybrany.cislo === p.cislo) return;
         var v = { po_platnosti: poPl };
@@ -87,6 +102,10 @@
         if (p.druh === 'kupon' && zKodu && p.kontakt_sedi === false) {
           if (!confirm('Kupon je na jméno ' + (p.jmeno || '?') + ' a je nepřenosný.\nJe to stejný zákazník (jen jiný e-mail / telefon)?')) return;
           v.potvrzeno = true;
+        }
+        if (p.procento && num(sk.value) > 0 && !uzVeSleve(p)) {
+          if (!confirm('V objednávce už je sleva ' + kc(num(sk.value)) + (st.value ? ' (' + st.value + ')' : '') + '.\nSleva z Kola slev se s jinou slevou nesčítá – platí ta výhodnější.\n\nNahradit ji slevou ' + p.procento + ' % (' + kc(p.hodnota) + ')?')) return;
+          v.nahradit = true;
         }
         pouzij(p, v);
       };
@@ -130,6 +149,17 @@
   setTimeout(function () { hledejKontakt(false); }, 1500);   // údaje předvyplněné z nabídky (#d=…)
   setInterval(function () { hledejKontakt(false); }, 4000);   // rozpracovaná objednávka plní pole bez událostí; dotaz jde jen při změně kontaktu
   document.addEventListener('visibilitychange', function () { if (!document.hidden) hledejKontakt(false); });
+
+  // Kolo slev: při změně barvy, zárubně, kování… přepočítat částku slevy v %
+  form.addEventListener('change', function (e) {
+    if (!vybrany || !vybrany.procento || e.target === sk || e.target === st) return;
+    setTimeout(function () {
+      var nh = koloKc(vybrany.procento); if (nh === vybrany.hodnota) return;
+      if (!nh) { odeber(false); $stav.innerHTML = '<div class="kp-card err">Poukaz z Kola slev platí jen na PREMIUM 60 – sleva byla odebrána.</div>'; return; }
+      sk.value = String(Math.max(0, num(sk.value) - vybrany.hodnota + nh)); vybrany.hodnota = nh; fire(sk);
+      var el = document.getElementById('kpKc'); if (el) el.textContent = kc(nh);
+    }, 0);
+  });
 
   window.BDKupon = {
     data: function () {

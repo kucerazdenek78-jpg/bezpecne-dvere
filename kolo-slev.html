@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kolo slev – zatoč si o slevu až 10 % na dveře PREMIUM 60 | Bezpečné dveře</title>
+<meta name="description" content="Vyplň jméno, e-mail a město, jednou zatoč a získej slevu 1 až 10 % na bezpečnostní dveře PREMIUM 60. Poukaz platí 60 dní.">
+<link rel="icon" href="favicon.ico">
+<!-- Kolo slev (akce 16. 1. – 28. 2. 2027). Stránka je zatím SKRYTÁ: noindex, bez odkazu v menu a v sitemap. Losuje NAS (formulare.dvere.app/kolo-api.php, lib/kolo.php).
+     Mimo dobu akce jde vyzkoušet s ?klic=… (testovací klíč z lib/kolo.php). Poukaz: kolo-slev.html?t=… -->
+<style>
+:root{color-scheme:light;--g:#15803d;--gd:#123d27;--o:#f06e1e;--ink:#111;--bg:#f6f7f4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--g)}
+.test{background:#7c3aed;color:#fff;font-size:14px;padding:7px 16px;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;max-width:1180px;margin:auto}
+header img{height:48px;width:auto}header a.r{font-weight:700;text-decoration:none}
+.hero{max-width:1180px;margin:auto;padding:8px 20px 36px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);gap:18px}.wheelbox{order:-1;max-width:360px!important}}
+h1{font-size:clamp(34px,5.6vw,56px);line-height:1.04;margin:0 0 10px;font-weight:900}
+h1 span{color:var(--g)}
+.lead{font-size:19px;font-weight:600;margin:0 0 18px}
+form{background:#fff;border:2px solid #111;border-radius:14px;padding:18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+form .w{grid-column:1/-1}
+label{font-size:14px;font-weight:600;display:grid;gap:4px}
+input[type=text],input[type=email]{font:16px system-ui,sans-serif;padding:11px 12px;border:1.5px solid #bbb;border-radius:9px;width:100%}
+input:focus{outline:3px solid #86efac;border-color:var(--g)}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}
+.ck input{width:20px;height:20px;margin-top:2px;flex:none}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button.go{font:800 20px system-ui,sans-serif;background:var(--g);color:#fff;border:3px solid #111;border-radius:10px;padding:14px;box-shadow:6px 6px 0 #111;cursor:pointer;min-height:52px}
+button.go:disabled{background:#9ca3af;cursor:not-allowed;box-shadow:3px 3px 0 #111}
+@media (hover:hover){button.go:not(:disabled):hover{transform:translate(2px,2px);box-shadow:4px 4px 0 #111}}
+.err{color:#b91c1c;font-size:14px;min-height:1em;font-weight:600}
+.info{font-size:12.5px;color:#555;font-weight:400;margin:0}
+.wheelbox{position:relative;max-width:520px;width:100%;margin:auto}
+.wheelbox svg{width:100%;height:auto;display:block}
+.sance{font-size:13px;color:#444;text-align:center;margin:8px 0 0}
+#rot{transition:transform 5.2s cubic-bezier(.12,.75,.15,1)}
+@media(prefers-reduced-motion:reduce){#rot{transition:none}}
+.res{display:none;max-width:1180px;margin:0 auto 40px;padding:0 20px}
+.cpn{background:#fff;border:2px dashed #111;border-radius:16px;display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);overflow:hidden;align-items:center}
+@media(max-width:640px){.cpn{grid-template-columns:minmax(0,1fr)}.cpn img{max-width:220px;margin:14px auto 0}}
+.cpn img{width:100%;height:auto;display:block;padding:14px}
+.cpn .t{padding:22px}
+.tag{font-weight:800;color:var(--o);letter-spacing:.02em}
+.big{font-size:64px;font-weight:900;color:var(--g);line-height:1;margin:4px 0}
+.kod{display:inline-block;font:800 26px ui-monospace,Consolas,monospace;letter-spacing:.06em;background:#f3f7f4;border:1.5px solid var(--g);border-radius:10px;padding:6px 14px;margin:6px 0}
+.meta{font-size:14.5px;color:#333}
+.pozor{background:#fff7e6;border:1.5px solid #d97706;border-radius:10px;padding:10px 14px;font-weight:600}
+.okb{background:#effaf2;border:1.5px solid var(--g);border-radius:10px;padding:10px 14px;font-weight:600}
+.cta{display:inline-block;background:#c2410c;color:#fff;text-decoration:none;font-weight:800;border-radius:24px;padding:11px 20px;margin-top:8px}
+.how{max-width:1180px;margin:0 auto;padding:6px 20px 44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.how p{margin:0;background:#fff;border-radius:12px;padding:16px;border:1px solid #ddd}
+.how b{display:block;font-size:17px;margin-bottom:4px}
+footer{font-size:13px;color:#555;text-align:center;padding:0 20px 30px}
+</style>
+</head>
+<body>
+<div class="test" id="testPruh" hidden>Testovací režim – zatočení se uloží jako TEST a poukaz nejde uplatnit.</div>
+<header><a href="index.html"><img src="logo.jpg" alt="Bezpečné dveře"></a><a class="r" href="kolo-slev-pravidla.html">Pravidla akce</a></header>
+
+<section class="hero" id="hero">
+ <div>
+  <h1>Zatoč si o slevu<br><span>až 10 % na dveře PREMIUM 60</span></h1>
+  <p class="lead">Vyplň pár údajů, jednou zatoč a slevu ti hned pošleme e-mailem jako poukaz. Platí 60 dní.</p>
+  <form id="f" novalidate>
+   <label>Jméno<input type="text" name="jmeno" autocomplete="given-name" maxlength="60" required></label>
+   <label>Příjmení<input type="text" name="prijmeni" autocomplete="family-name" maxlength="60" required></label>
+   <label class="w">E-mail (sem ti přijde poukaz)<input type="email" name="email" autocomplete="email" maxlength="120" required></label>
+   <label class="w">Město<input type="text" name="mesto" autocomplete="address-level2" maxlength="80" required></label>
+   <label class="hp" aria-hidden="true">Nevyplňuj<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label>
+   <label class="ck w"><input type="checkbox" name="souhlas" value="1"><span id="txSouhlas">Souhlasím s <a href="kolo-slev-pravidla.html" target="_blank">pravidly akce</a> a beru na vědomí <a href="zasady-osobnich-udaju.html" target="_blank">zpracování osobních údajů</a> pro vystavení a uplatnění poukazu.</span></label>
+   <label class="ck w"><input type="checkbox" name="novinky" value="1"><span id="txNovinky">Chci od Bezpečných dveří dostávat e-mailem novinky a akční nabídky. Souhlas můžu kdykoli odvolat odkazem v každém e-mailu.</span></label>
+   <div class="err w" id="er" aria-live="polite"></div>
+   <button class="go w" id="go" type="submit">ZATOČIT KOLEM</button>
+   <p class="info w">Správce údajů je Zdeněk Kučera, IČO 64682676. Jméno, e-mail a město použijeme k vystavení a uplatnění tvého poukazu. Uchováme je 6 měsíců po konci platnosti poukazu, pokud ho neuplatníš v objednávce. Novinky ti pošleme, jen když o ně požádáš. Více v <a href="zasady-osobnich-udaju.html" target="_blank">Zásadách zpracování osobních údajů</a>.</p>
+  </form>
+ </div>
+ <div class="wheelbox"><svg viewBox="0 0 500 520" id="sv" role="img" aria-label="Kolo se slevami 1 až 10 procent"></svg>
+  <p class="sance">Šance: 1 % 30 %, 2 % 25 %, 3 % 20 %, 5 % 15 %, 7 % 7 %, 10 % 3 %. Velikost polí šance nevyjadřuje. <a href="kolo-slev-pravidla.html">Pravidla akce</a></p></div>
+</section>
+
+<section class="res" id="res" aria-live="polite">
+ <div class="cpn"><img src="userFiles/maskot/buldok-hotovo.webp" alt="Maskot Falko zvedá tlapku" width="480" height="480">
+  <div class="t"><div class="tag">POUKAZ · KOLO SLEV</div>
+   <div class="big" id="pct">–</div>
+   <p style="margin:0 0 10px;font-weight:700">sleva na bezpečnostní dveře PREMIUM 60 včetně montáže a odvozu starých dveří</p>
+   <div id="resText"></div>
+  </div></div>
+</section>
+
+<section class="how">
+ <p><b>1× na osobu</b>Jeden e-mail = jedno zatočení. Kdo už točil, uvidí svou dřívější slevu.</p>
+ <p><b>Jen PREMIUM 60</b>Sleva z ceny dveří PREMIUM 60 vč. montáže a odvozu. Nesčítá se s jinou slevou ani kuponem, platí ta výhodnější.</p>
+ <p><b>Platí 60 dní</b>Od zatočení, po potvrzení e-mailu. Poukaz je na jméno a nedá se vyměnit za peníze.</p>
+ <p><b>Bez nákupu</b>Zatočit může každý starší 18 let zdarma. Certifikát NBÚ ČR typ 3, montáž na klíč, prodejna Obchodní 36 v Mostě (Po–Čt 9:00–16:30).</p>
+</section>
+<footer>Bezpečné dveře · Zdeněk Kučera, IČO 64682676 · Obchodní 36, 434 01 Most · <a href="tel:+420725559235">+420 725 559 235</a> · <a href="mailto:chci@bezpecne-dvere.cz">chci@bezpecne-dvere.cz</a><br>Akce není pořádána, sponzorována ani spravována společností Meta ani Google. · <a href="kolo-slev-pravidla.html">Pravidla akce</a></footer>
+
+<script src="kolo/kolo.js?v=20261215a"></script>
+</body>
+</html>

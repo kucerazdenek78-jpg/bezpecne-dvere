@@ -496,6 +496,15 @@
     return { total: total, lines: lines, rezim: rez, sazba: sazba, bez_dph: zaklad, dph: total - zaklad };
   }
 
+  /* Kolo slev (15. 12. 2026): základ pro slevu v % = cena dveří PREMIUM 60 v zvoleném provedení (model + barva, zárubeň, kování, kukátko, vložky, šířka),
+     tj. vč. montáže a odvozu; bez dopravy, chytrého zámku, záruky, expresu a výbavy. Jiný model = 0 (poukaz z kola platí jen na PREMIUM 60). Používá poukaz/kupon-objednavka.js. */
+  window.BDKoloZaklad = function () {
+    if (state.model !== 'premium60' || !MODELS.premium60) return 0;
+    var z = MODELS.premium60.price;
+    ['odstin', 'zarubne', 'kovani', 'kukatko', 'vlozky', 'sire'].forEach(function (n) { if (val(n)) z += price(n); });
+    return z;
+  };
+
   function dphRezim() {
     if (!OBJ || val('fakturace') !== BILLING[2] || !$('#pqDph')) return '12';
     var v = val('dph_rezim'); return v === '21' || v === 'pdp' ? v : '12';
