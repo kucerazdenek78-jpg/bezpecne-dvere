@@ -56,9 +56,12 @@ Web svetdveri.cz/.sk není z prostředí dostupný (proxy 403) → vždy pracuji
 Web generuje PDF poptávky, objednávky a předávacího listu v prohlížeči (`poptavka-dvere.js`, `poptavka-pdf/poptavka-pdf.js`,
 stránky `poptavka-dvere.html` a `objednavka-dvere.html`). **Když se upraví kterýkoli z těchto dokumentů, musí se hned doplnit i na web,
 ať je všechno aktuální** (pravidlo od Zdenka 11. 10. 2026):
-- **Papírové objednávky** `prodejce/objednavka-*.pdf` (právní text, zhotovitel, příplatky): po nahrazení spustit
-  `python3 tools/aktualizace_predloh.py` → propíše smluvní ujednání a řádek zhotovitele do `poptavka-pdf.js`.
-  Změněné ceny/příplatky/zálohy ručně přenést do `MODELS` a `MODELS.*.order` v `poptavka-dvere.js`.
+- **Papírové objednávky** `prodejce/objednavka-*.pdf` jsou od 15. 12. 2026 jen **záloha při výpadku systému** (Zdeněk) a směr je opačný:
+  generují se ze systému skriptem `python3 tools/papirove-objednavky/objednavky.py` (LEGAL z `poptavka-pdf-nova.js`, IČO texty z `platba/platba.js`,
+  ceny hlídá proti `MODELS` v `poptavka-dvere-nova.js`; odstíny, kování a příplatky jsou ručně v `MODELY` skriptu). Po změně LEGAL, cen, záruky nebo
+  podmínek IČO skript spustit znovu a nová PDF nahrát i do NAS `data/prodejce-soubory` (kartotéka bere PDF odtud). `tools/aktualizace_predloh.py`
+  **bez `--check` nespouštět** (přepisoval by LEGAL v `poptavka-pdf.js` z papíru). V kartotéce jsou papírové objednávky v Nástrojích v oranžové sekci
+  „Jen při výpadku systému“ a NAS `prodejce-soubor.php` před otevřením ukáže upozornění s potvrzením (`&vypadek=1`).
 - **Předávací list** `prodejce/predavaci-list.pdf`: web ho vyplňuje přímo z tohoto souboru. Od 12. 12. 2026 (Zdeněk: zákazníci list nečtou a dveře neregistrují)
   je to vizuální verze z `tools/predavaci-list/pl.html`: velký QR „Moje dveře“ v oranžovém rámečku (bonus až +12 měsíců, 3 kroky, recenze Google QR, 6 dlaždic co je v aplikaci),
   péče jako 3 piktogramy, kontakt, rámeček předání s **předávacím QR 74 pt** (dříve 56 pt) vpravo dole. Změna: upravit `pl.html`, spustit `python3 tools/predavaci-list/pdf.py`
@@ -150,7 +153,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Cena 9 799 Kč s DPH, montáž zdarma, barvy stříbrná / černá (rozhodnutí Zdeňka 7. 12. 2026, dříve grafitová / bílá; cenu odvodil z Alzy). Jen u PREMIUM 60.
 - Dodává se **bez routeru (tedee Bridge)**: funguje jen lokálně přes Bluetooth; připojení k internetu jako službu nenabízíme, je na zákazníkovi (Zdeněk 7. 12. 2026). Text je ve `smartHint`, na `tedee.html` a v dodatku (NAS `lib/dodatek.php`). Doplněno (Zdeněk 7. 12.): bez Bridge jde PRO přidat do Apple Home (HomeKit) přes Bluetooth, na dálku s Apple TV/HomePodem/iPadem jako centrem (tedee.com/knowledge-base/apple-home, PRO prodávané od 9/2021), a do Home Assistantu přes integraci HomeKit Device po Bluetooth (integrace „Tedee“ v HA Bridge potřebuje). Matter/Thread neuvádět – tedee.com ho uvádí jen u GO/GO2.
 - Formuláře: `MODELS.premium60.smart` + `smartHint` v `poptavka-dvere.js` a `poptavka-dvere-nova.js` (blok `#pqSmartBlock` v poptavka-dvere, objednavka-dvere, poptavka-nova, objednavka-nova, nabidka-vyber), pole `tedee` v datech; „Bez chytrého zámku“ nepřidává řádek. Web: `tedee.html` (cena + odkaz na poptávku), řádek výhod v `dvere-do-bytu.html` a `index.html`.
-- Papírové předlohy `prodejce/objednavka-*.pdf` a ceník prodejce na NAS (`cenik.php`) tedee zatím nemají.
+- Papírové předlohy `prodejce/objednavka-*.pdf` mají tedee od 15. 12. 2026; ceník prodejce na NAS (`cenik.php`) zatím ne.
 
 ## Záloha hotově na prodejně a kopie účetní (od 30. 11. 2026)
 - Případ 96/2026: záloha se zapsala jako „přijatá hotově“ tlačítkem v kartotéce hned po odeslání objednávky (Kučerová), ačkoli zákazník měl teprve zaplatit; formulář objednávky navíc hotovost neuměl (vždy účet + QR).
@@ -189,7 +192,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - `objednavka-vice.html` / `nabidka-nova.html` (`nabidka.js`): firma → `ico_odber`, text doplatku v PDF a e-mailu; v nabídce zaškrtávátko „Zákazník odebírá na IČO“ (přepne platební podmínky), přenáší se do objednávky.
 - NAS `lib/mail-html.php` (`mailh_ico_objednavka` podle čísla objednávky, jen `ico_odber`): e-mail po přijetí zálohy (krok 3) a e-mail s termínem montáže (rámeček „Doplatek“ s částkou, účtem, VS a datem den před montáží). Záloha: NAS `/docker/formulare/zaloha-20261214-ico/`.
 - **Volba u objednávky na IČO (15. 12. 2026, Zdeněk: „nech mě rozhodnout“)**: v `objednavka-nova.html` se u fakturace na firmu ukáže volba `ico_platba`: *Záloha 70 % + doplatek* (výchozí, vše jako výše) nebo *Rezervační poplatek 10 000 Kč + doplatek hotově na místě*. Rezervace = objednávka se chová jako u soukromé osoby (bez `ico_odber`, label „Rezervace“, doplatek po montáži hotově), v datech `ico_platba: 'rezervace'`; `BDPlatba.ico(d)` v `platba/platba.js` pak vrací false (jinak by ho chytla `/firma/` ve fakturaci). NAS `lib/mail-html.php` hledí jen na `ico_odber`, takže e-maily sedí. `objednavka-vice` (dům/interiér) volbu nemá.
-- Neřešeno: doplatek převodem se stejným VS banka nespáruje sama (platby.php ho zapíše „ke kontrole“), papírové předlohy `prodejce/objednavka-*.pdf` IČO podmínky nemají, objednávky vystavené před 14. 12. 2026 beze změny.
+- Neřešeno: doplatek převodem se stejným VS banka nespáruje sama (platby.php ho zapíše „ke kontrole“), papírové předlohy `prodejce/objednavka-*.pdf` mají IČO podmínky od 15. 12. 2026, objednávky vystavené před 14. 12. 2026 beze změny.
 - Obchodní podmínky: Google dokument „obchodni-podminky-bezpecne-dvere“ (id 1F0D2JOCeAkT-SUfRC4PY2LouhRT_OW37yG4swNQkB20) → export PDF → `obchodni-podminky-bezpecne-dvere.pdf`; doplněna věta v čl. 4.2, nový čl. 8.4 a účinnost v 11.4.
 
 ## Souhrn vpravo v objednávce: strana, šířka, zaměření, fotky (od 15. 12. 2026)
