@@ -3,6 +3,13 @@
    typ: poptavka | objednavka_interni | objednavka_zakaznik (adresáti jsou pevně na serveru, ne v prohlížeči). */
 (function (w) {
   'use strict';
+  /* 16. 12. 2026: kontrola překlepů v e-mailu zákazníka (seznanm.cz, gmial.com …) na všech formulářích – email-preklep.js */
+  try {
+    if (!w.BDEmailPreklep && w.document && !w.document.querySelector('script[src*="email-preklep.js"]')) {
+      var sk = w.document.createElement('script'); sk.src = '/email-preklep.js?v=20261216a'; sk.defer = true;
+      (w.document.head || w.document.documentElement).appendChild(sk);
+    }
+  } catch (e) {}
   var ENDPOINT = 'https://formulare.dvere.app/odeslat.php';
   /* Záloha: když vlastní server neodpoví (výpadek NAS/internetu) nebo selže (HTTP 5xx), poptávka a interní
      objednávka se odešle přes FormSubmit na tuto adresu, ať o ni nepřijdeme (e-mail pak bude anglický). */
