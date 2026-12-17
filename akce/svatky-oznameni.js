@@ -27,16 +27,21 @@
     var dolad = function () {
       var fixed = getComputedStyle(nav).position === 'fixed';
       s.style.marginTop = fixed ? Math.round(nav.getBoundingClientRect().height) + 'px' : '';
-      s.style.paddingLeft = '';
+      s.style.paddingLeft = ''; s.style.paddingTop = '';
       var lst = document.querySelector('.md-logo-st');
       if (lst && lst.style.position !== 'fixed') lst.style.display = window.innerWidth < 700 ? 'none' : '';
-      var b = s.getBoundingClientRect(), padL = 0;
-      [document.querySelector('.nav-logo'), lst].forEach(function (el) {
+      var b = s.getBoundingClientRect(), padL = 0, padT = 0, mobil = window.innerWidth < 700;
+      [document.querySelector('.nav-logo-img'), lst].forEach(function (el) {
         if (!el || el.style.display === 'none') return;
         var r = el.getBoundingClientRect();
-        if (r.width && r.bottom > b.top + 6 && r.top < b.bottom) padL = Math.max(padL, Math.round(r.right));
+        if (r.width && r.bottom > b.top + 4 && r.top < b.bottom) {
+          padL = Math.max(padL, Math.round(r.right));
+          padT = Math.max(padT, Math.round(r.bottom - b.top));
+        }
       });
-      if (padL > 0) s.style.paddingLeft = (padL + 16) + 'px';
+      // úzký displej: text na celou šířku, jen ho posuneme pod přesah loga; širší: text vedle loga
+      if (mobil) { if (padT > 0) s.style.paddingTop = (padT + 8) + 'px'; }
+      else if (padL > 0) s.style.paddingLeft = (padL + 16) + 'px';
     };
     dolad();
     window.addEventListener('resize', dolad);
