@@ -5,6 +5,9 @@
    Cenu/akci řeší samostatný akční pruh (#akceBar) – tady schválně NEopakujeme cenu, jen dostupnost termínů. */
 (function () {
   'use strict';
+  // VYPÍNAČ: true = pruh i přepsané texty jsou vypnuté všude (i náhled ?termin=1). Znovu zapnout: false (+ případně posunout KONEC).
+  var VYPNUTO = true;                              // vypnuto na přání Zdeňka 17. 12. 2026
+  if (VYPNUTO) return;
   var KONEC = new Date(2027, 0, 1);               // 1. 1. 2027 00:00 (po tomto datu neaktivní)
   var KEY = 'bd-termin-nahled';
   try { var q = /[?&]termin=([01])/.exec(location.search); if (q) { if (q[1] === '1') localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } } catch (e) {}
