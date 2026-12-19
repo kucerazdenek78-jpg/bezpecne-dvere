@@ -1,5 +1,5 @@
 <?php
-// 11. 12. 2026: Volný sklad na centrále (sklad-volne.php) – společné funkce a háky (volá je lib/menu.php):
+// 11. 12. 2026: Volný sklad (sklad-volne.php; od 19. 12. 2026 dva sklady: Most a Karlovy Vary – sloupec misto) – společné funkce a háky (volá je lib/menu.php):
 //   sv_sklad_hook()  – na sklad.php box „🏬 Volný sklad na centrále“ + u objednávek v „K objednání“ štítek „📦 máme na centrále“
 //   sv_obj_hook()    – na detailu objednávky (kartoteka.php?id=) box s kusy vydanými k ní z volného skladu
 //   sv_shoda_json()  – sklad-volne.php?shoda=1&model=&odstin=&otevirani=&sire=&kovani= → JSON, co z volného skladu sedí na konfiguraci
@@ -17,7 +17,14 @@ function sv_init(PDO $pdo): void {
     sada INTEGER, stav TEXT NOT NULL DEFAULT 'skladem', zadost_id INTEGER, pridano TEXT, pridal TEXT, vydano TEXT, vydal TEXT, zapsano_obj INTEGER NOT NULL DEFAULT 0, pozn_vydani TEXT)");
   $pdo->exec('CREATE INDEX IF NOT EXISTS sklad_volne_stav ON sklad_volne(stav)');
   $pdo->exec('CREATE INDEX IF NOT EXISTS sklad_volne_zadost ON sklad_volne(zadost_id)');
+  // 19. 12. 2026 (Zdeněk): dva sklady – kde kus fyzicky leží: 'most' = náš sklad v Mostě, 'kv' = Karlovy Vary (KV Doors). Dřívější kusy = Most.
+  try { $sl = array_column($pdo->query('PRAGMA table_info(sklad_volne)')->fetchAll(PDO::FETCH_ASSOC), 'name');
+    if (!in_array('misto', $sl, true)) $pdo->exec("ALTER TABLE sklad_volne ADD COLUMN misto TEXT NOT NULL DEFAULT 'most'"); } catch (Throwable $e) { error_log('sklad_volne misto: ' . $e->getMessage()); }
 }
+// 19. 12. 2026: názvy skladů (sloupec misto)
+const SV_MISTA = ['most' => ['🏠', 'Most', 'náš sklad'], 'kv' => ['🏭', 'Karlovy Vary', 'KV Doors']];
+function sv_misto(?array $r): string { $m = (string)($r['misto'] ?? 'most'); return isset(SV_MISTA[$m]) ? $m : 'most'; }
+function sv_misto_txt(?array $r, bool $kratce = false): string { $m = SV_MISTA[sv_misto($r)]; return $m[0] . ' ' . ($kratce ? ($m[1] === 'Karlovy Vary' ? 'KV' : $m[1]) : $m[1] . ' (' . $m[2] . ')'); }
 
 // Lidský popis kusu. $sDruhem = s názvem druhu na začátku.
 function sv_popis(?array $r, bool $sDruhem = true): string {
@@ -109,7 +116,7 @@ function sv_najdi(PDO $pdo, array $k): array {
     elseif ($r['druh'] === 'zarubne' && sv_sedi($r, $k)) $zar[] = $r;
     elseif ($r['druh'] === 'kovani' && sv_kovani_sedi($r['popis'], $k['kovani'])) $kov[] = $r;
   }
-  $sk = fn($a) => array_map(fn($r) => ['id' => (int)$r['id'], 'popis' => sv_popis($r, false)], $a);
+  $sk = fn($a) => array_map(fn($r) => ['id' => (int)$r['id'], 'popis' => sv_popis($r, false), 'misto' => sv_misto($r)], $a);
   return ['dvere' => $sk($dv), 'zarubne' => $sk($zar), 'kovani' => $sk($kov)];
 }
 
@@ -124,14 +131,16 @@ function sv_sklad_hook(): void {
   $poc = ['dvere' => 0, 'zarubne' => 0, 'prah' => 0, 'kovani' => 0, 'zamek' => 0, 'jine' => 0]; foreach ($skladem as $r) $poc[$r['druh']] = ($poc[$r['druh']] ?? 0) + 1;
   $shody = sv_shody($pdo, $skladem, sv_otevrene_objednavky($pdo));
   $txt = $skladem ? $poc['dvere'] . ' dveří · ' . $poc['zarubne'] . ' zárubní · ' . $poc['prah'] . ' prahů · ' . $poc['kovani'] . ' kování · ' . $poc['zamek'] . ' zámků' . ($poc['jine'] ? ' · ' . $poc['jine'] . ' jiné' : '') : 'zatím prázdný';
-  $html = '<div class="box nop" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-left:5px solid #0f766e"><a class="btn" style="background:#0f766e" href="sklad-volne.php">🏬 Volný sklad na centrále</a>'
+  $html = '<div class="box nop" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-left:5px solid #0f766e"><a class="btn" style="background:#0f766e" href="sklad-volne.php">🏬 Volný sklad (Most + Karlovy Vary)</a>'
     . '<span>' . htmlspecialchars($txt, ENT_QUOTES, 'UTF-8') . '</span>'
     . ($shody ? '<a href="sklad-volne.php" style="font-weight:600;color:#14653a">💡 ' . count($shody) . ' ' . (count($shody) === 1 ? 'objednávku' : (count($shody) < 5 ? 'objednávky' : 'objednávek')) . ' jde vzít ze skladu</a>' : '')
     . '<a class="btn sec" href="sklad-volne.php#pridat" style="margin-left:auto">➕ Přidat na sklad</a></div>';
   $ids = array_keys($shody);
+  $mistoTxt = []; foreach ($skladem as $r) $mistoTxt[(int)$r['id']] = sv_misto($r) === 'kv' ? 'v Karlových Varech' : 'v Mostě';
+  $chipTxt = []; foreach ($shody as $oid => $dvIds) $chipTxt[$oid] = '📦 máme ' . ($mistoTxt[(int)$dvIds[0]] ?? 'skladem');
   echo '<script>document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector("main");if(!m)return;var b=m.querySelector("a.btn[href^=\'sklad-kody.php\']");var box=b?b.closest(".box"):null;'
     . 'if(box)box.insertAdjacentHTML("afterend",' . json_encode($html, JSON_UNESCAPED_UNICODE) . ');else m.insertAdjacentHTML("afterbegin",' . json_encode($html, JSON_UNESCAPED_UNICODE) . ');'
-    . 'var ids=' . json_encode($ids) . ';ids.forEach(function(i){m.querySelectorAll("form input[name=\'akce\'][value=\'davka\']").forEach(function(f){var a=f.form.querySelector("a[href=\'kartoteka.php?id="+i+"\']");if(a)a.insertAdjacentHTML("afterend"," <a class=\'chip ok\' style=\'text-decoration:none\' href=\'sklad-volne.php?pro="+i+"\' title=\'Na volném skladu jsou stejné dveře\'>📦 máme na centrále</a>")})})});</script>';
+    . 'var ids=' . json_encode($ids) . ',ct=' . json_encode($chipTxt, JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT) . ';ids.forEach(function(i){m.querySelectorAll("form input[name=\'akce\'][value=\'davka\']").forEach(function(f){var a=f.form.querySelector("a[href=\'kartoteka.php?id="+i+"\']");if(a)a.insertAdjacentHTML("afterend"," <a class=\'chip ok\' style=\'text-decoration:none\' href=\'sklad-volne.php?pro="+i+"\' title=\'Na volném skladu jsou stejné dveře\'>"+(ct[i]||"📦 máme skladem")+"</a>")})})});</script>';
 }
 // kartoteka.php?id= : co k objednávce šlo z volného skladu (+ upozornění, když sedí kus skladem a objednávka ještě nemá stav skladu)
 function sv_obj_hook(int $zid): void {
@@ -139,14 +148,14 @@ function sv_obj_hook(int $zid): void {
   $q = $pdo->prepare("SELECT * FROM sklad_volne WHERE zadost_id=? AND stav='vydano' ORDER BY id"); $q->execute([$zid]); $kusy = $q->fetchAll(PDO::FETCH_ASSOC);
   $html = '';
   if ($kusy) {
-    $html = '<div class="box" style="background:#ecfdf5;border-left:5px solid #0f766e;padding:10px 14px;margin:0 0 12px;border-radius:10px"><b>🏬 Z volného skladu na centrále:</b> '
+    $html = '<div class="box" style="background:#ecfdf5;border-left:5px solid #0f766e;padding:10px 14px;margin:0 0 12px;border-radius:10px"><b>🏬 Z volného skladu:</b> '
       . htmlspecialchars(implode(' + ', array_map(fn($r) => sv_popis($r) . ' (#' . $r['id'] . ')', $kusy)), ENT_QUOTES, 'UTF-8') . ' · <a href="sklad-volne.php">volný sklad</a></div>';
   } else {
     $q = $pdo->prepare("SELECT typ, stav, sklad_stav, data_json FROM zadosti WHERE id=?"); $q->execute([$zid]); $z = $q->fetch(PDO::FETCH_ASSOC);
     if ($z && in_array($z['typ'], ['objednavka_interni', 'nabidka'], true) && !in_array($z['stav'], ['storno', 'namontovano', 'vyrizeno'], true) && (string)($z['sklad_stav'] ?? '') === '') {
       $najdi = sv_najdi($pdo, sv_konfig(json_decode((string)$z['data_json'], true) ?: []));
       if ($najdi['dvere']) {
-        $html = '<div class="box" style="background:#ecfdf5;border-left:5px solid #16a34a;padding:10px 14px;margin:0 0 12px;border-radius:10px"><b>📦 Tyhle dveře máme skladem na centrále</b> (' . count($najdi['dvere']) . ' ks'
+        $html = '<div class="box" style="background:#ecfdf5;border-left:5px solid #16a34a;padding:10px 14px;margin:0 0 12px;border-radius:10px"><b>📦 Tyhle dveře máme skladem ' . (($najdi['dvere'][0]['misto'] ?? 'most') === 'kv' ? 'v Karlových Varech (KV Doors)' : 'v Mostě') . '</b> (' . count($najdi['dvere']) . ' ks'
           . ($najdi['zarubne'] ? ', zárubeň ' . count($najdi['zarubne']) . ' ks' : '') . ($najdi['kovani'] ? ', kování ' . count($najdi['kovani']) . ' ks' : '') . '). Nemusíš je objednávat – '
           . ($z['typ'] === 'objednavka_interni' ? '<a href="sklad-volne.php?vydat=' . (int)$najdi['dvere'][0]['id'] . '&amp;pro=' . $zid . '#kus' . (int)$najdi['dvere'][0]['id'] . '">vydat ze skladu k této objednávce</a>.' : 'až z nabídky vznikne objednávka, jde je vydat ze <a href="sklad-volne.php">volného skladu</a>.')
           . ' <span style="color:#6b7787;font-size:13px">Můžeš je i dál objednat u dodavatele.</span></div>';

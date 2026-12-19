@@ -8,6 +8,9 @@
 // 11. 12. 2026: do „K objednání“ jde přidat dveře NA NÁŠ SKLAD bez objednávky zákazníka (lib/sklad-volne-obj.php, tabulka sklad_volne_obj): jdou na list pro sklad
 //   jako „NA SKLAD“ a po vyzvednutí se zapíšou do Volného skladu (sklad-volne.php) jako křídlo, zárubeň, práh a kování.
 // 23. 11. 2026: převzetí přes QR je navíc chráněné PINem (výchozí 9767, přepis v config.php jako 'sklad_pin'), aby se dveře neodepsaly omylem.
+// 19. 12. 2026 (Zdeněk): sklad rozdělený na DVA SKLADY – 🏠 Most (náš sklad) a 🏭 Karlovy Vary (KV Doors). Nahoře box „📍 Co máme skladem a kde“:
+//   Most = volné kusy s misto='most' + dveře zákazníků vyzvednuté a čekající na montáž; Karlovy Vary = dveře objednané v KV Doors (na listu, k vyzvednutí)
+//   + volné kusy s misto='kv'. Volný sklad (sklad_volne) má nový sloupec misto (lib/sklad-volne-zaklad.php).
 require __DIR__ . '/lib/start.php';
 if (pres_tunel()) {
   $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
@@ -177,6 +180,13 @@ h4{margin:12px 0 6px;font-size:15px;color:#35414f}
 .prazdno{color:#6b7787;background:#f7f9fc;border-radius:8px;padding:10px 12px}
 .souhrn{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:8px}.sh{display:flex;gap:10px;align-items:center;border:1px solid #e4e8ee;border-radius:12px;padding:8px 10px}.sh .n{font-size:22px;color:#1f5fbf}
 .tw{overflow-x:auto}
+h3.o-5{border-color:#0f766e}h3.o-5 i{background:#ccfbf1}
+.kde{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:12px}
+.kde-s{border:1px solid #e1e6ee;border-top:6px solid #16a34a;border-radius:12px;padding:10px 12px;background:#fbfdfb}.kde-s.s-kv{border-top-color:#9333ea;background:#fcfaff}
+.kde-h{font-size:19px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.kde-h span{color:#6b7787;font-size:13px}.kde-h em{margin-left:auto;font-style:normal;font-weight:700;font-size:15px;background:#dcfce7;color:#14653a;border-radius:999px;padding:2px 10px}.s-kv .kde-h em{background:#f3e8ff;color:#6b21a8}
+.kde h4{margin:12px 0 4px;font-size:14px}
+.kde-l{list-style:none;margin:0;padding:0}.kde-l li{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed #e4e8ee;font-size:14px}.kde-l li:last-child{border-bottom:0}
+.kde-l .vz,.kde-l .ik{width:34px;height:34px;border-radius:8px;font-size:18px}.kde-rez{color:#9a3412;font-size:12.5px;font-weight:600}
 @media(max-width:700px){main{padding:10px}.box{padding:12px}.tabm tr:first-child{display:none}.tabm tr{display:block;border-bottom:1px solid #e4e8ee;padding:6px 0}.tabm td{display:inline-block;border:0;padding:2px 8px 2px 0}.dm{min-width:62px;font-size:13px}.vz,.ik{width:46px;height:46px}}
 @media(max-width:700px){.hide-m{display:none}}@media print{header,.nop{display:none}body{background:#fff}.box{box-shadow:none}}
 </style></head><body><?php require_once __DIR__ . '/lib/menu.php'; bd_bar('sklad'); ?><main>
@@ -260,6 +270,31 @@ h4{margin:12px 0 6px;font-size:15px;color:#35414f}
   $davky = $pdo->query('SELECT d.id, d.vytvoreno, d.poznamka, ((SELECT COUNT(*) FROM zadosti z WHERE z.sklad_davka = d.id) + (SELECT COUNT(*) FROM sklad_volne_obj o WHERE o.davka = d.id)) AS n FROM sklad_davky d ORDER BY d.id DESC')->fetchAll(PDO::FETCH_ASSOC);
   $naSklad = count(array_filter(array_merge($k_obj, $ve_skladu), fn($r) => $r['id'] < 0));
   $pocVolne = (int)$pdo->query("SELECT COUNT(*) FROM sklad_volne WHERE stav='skladem' AND druh='dvere'")->fetchColumn();
+  // 19. 12. 2026: dva sklady – volné kusy podle místa (Most / Karlovy Vary) + rezervace k objednávkám
+  $svKusy = []; $svRez = [];
+  try {
+    require_once __DIR__ . '/lib/sklad-volne.php'; sv_init($pdo);
+    $svKusy = $pdo->query("SELECT * FROM sklad_volne WHERE stav='skladem' ORDER BY druh, dekor, strana, sirka, popis, id")->fetchAll(PDO::FETCH_ASSOC);
+    if (function_exists('sv_rezervace')) $svRez = sv_rezervace($pdo);
+  } catch (Throwable $__e) { error_log('sklad.php misto: ' . $__e->getMessage()); }
+  $svMisto = fn(array $r) => (($r['misto'] ?? 'most') === 'kv') ? 'kv' : 'most';
+  // volné kusy jednoho skladu seskupené podle provedení: [[ikona, popis, počet, [rezervováno pro…]]]
+  $svSkupiny = function (string $m) use ($svKusy, $svRez, $svMisto): array {
+    $ik = ['dvere' => '🚪', 'zarubne' => '🔲', 'prah' => '➖', 'kovani' => '🔩', 'zamek' => '🔐', 'jine' => '📦'];
+    $poradi = ['dvere' => 0, 'zarubne' => 1, 'prah' => 2, 'kovani' => 3, 'zamek' => 4, 'jine' => 5];
+    $g = [];
+    foreach ($svKusy as $r) {
+      if ($svMisto($r) !== $m) continue;
+      $txt = function_exists('sv_popis') ? sv_popis($r) : trim($r['druh'] . ' ' . $r['dekor'] . ' ' . $r['popis']);
+      $k = ($poradi[$r['druh']] ?? 9) . '|' . $txt;
+      $g[$k] = $g[$k] ?? ['ik' => $ik[$r['druh']] ?? '📦', 'txt' => $txt, 'dekor' => (string)$r['dekor'], 'n' => 0, 'rez' => []];
+      $g[$k]['n']++;
+      if (isset($svRez[(int)$r['id']])) $g[$k]['rez'][] = $svRez[(int)$r['id']]['cislo'];
+    }
+    ksort($g); return array_values($g);
+  };
+  $mostVolne = $svSkupiny('most'); $kvVolne = $svSkupiny('kv');
+  $nMost = count(array_filter($svKusy, fn($r) => $svMisto($r) === 'most')); $nKv = count($svKusy) - $nMost;
   // karta jedněch dveří (s volitelným zaškrtávátkem)
   $karta = function (array $r, bool $s_chk, string $extra = '') use ($e, $chk, $cisloHtml): string {
     $na = $r['id'] < 0;
@@ -275,9 +310,40 @@ h4{margin:12px 0 6px;font-size:15px;color:#35414f}
   $vyberVse = '<button type="button" class="sec mini" onclick="var c=this.closest(\'form\').querySelectorAll(\'.dch input\'),z=[].some.call(c,function(x){return !x.checked});c.forEach(function(x){x.checked=z})">☑ Vybrat vše / nic</button>'; ?>
   <div class="box hero"><h2>📦 Sklad dveří PREMIUM 60 (KV Doors)</h2>
     <ol class="kroky"><li>Vyber dveře k objednání<span>objednávky zákazníků nebo ➕ dveře na náš sklad</span></li><li>Vytvoř list pro sklad<span>pošli ho do skladu (WhatsApp, obrázek, tisk)</span></li><li>Při vyzvednutí naskenuj QR z listu<span>dveře se zapíšou jako „u nás“, na sklad do Volného skladu</span></li></ol>
-    <div class="kpi"><a class="k1" href="#k-obj"><i>🛒</i><b><?= count($k_obj) ?></b>k objednání</a><a class="k2" href="#k-vyz"><i>🚚</i><b><?= count($ve_skladu) ?></b>objednáno, k vyzvednutí</a><a class="k3" href="#k-mont"><i>🔧</i><b><?= count($vyz) ?></b>u nás, čeká na montáž</a><a class="k5" href="sklad-volne.php"><i>🏬</i><b><?= $pocVolne ?></b>křídel ve Volném skladu<?= $naSklad ? '<br><small>+ ' . $naSklad . ' objednáváme</small>' : '' ?></a></div></div>
+    <div class="kpi"><a class="k1" href="#k-obj"><i>🛒</i><b><?= count($k_obj) ?></b>k objednání</a><a class="k2" href="#k-vyz"><i>🚚</i><b><?= count($ve_skladu) ?></b>v KV Doors, k vyzvednutí</a><a class="k3" href="#k-mont"><i>🔧</i><b><?= count($vyz) ?></b>v Mostě, čeká na montáž</a><a class="k5" href="sklad-volne.php"><i>🏬</i><b><?= $pocVolne ?></b>volných křídel<?= $pocVolne ? '<br><small>Most ' . count(array_filter($svKusy, fn($r) => $r['druh'] === 'dvere' && $svMisto($r) === 'most')) . ' · KV ' . count(array_filter($svKusy, fn($r) => $r['druh'] === 'dvere' && $svMisto($r) === 'kv')) . '</small>' : '' ?><?= $naSklad ? '<br><small>+ ' . $naSklad . ' objednáváme</small>' : '' ?></a></div></div>
 
-  <div class="box" id="k-obj"><h3 class="odd o-1"><i>🛒</i>K objednání ve skladu<span><?= count($k_obj) ?> ks</span></h3>
+  <?php
+    // řádek dveří zákazníka / dveří na náš sklad v boxu „Co máme skladem a kde“
+    $kdeRadek = function (array $r, string $extra = '') use ($e): string {
+      $na = $r['id'] < 0;
+      return '<li>' . sk_vzorek($r['odstin']) . '<div><b>' . $e($r['popis'] ?: $r['dvere']) . '</b> · ' . $e($r['odstin']) . ($r['kovani'] !== '' && $r['kovani'] !== '–' ? ' · 🔩 ' . $e($r['kovani']) : '')
+        . '<div class="mut">' . ($na ? '🏬 na náš sklad (bez zákazníka)' : '<a href="kartoteka.php?id=' . $r['id'] . '">' . $e($r['cislo']) . '</a>' . ($r['zakaznik'] !== '' ? ' · ' . $e(trim($r['zakaznik'] . ($r['mesto'] ? ', ' . $r['mesto'] : ''))) : '') . ($r['montaz'] ? ' · montáž ' . $e($r['montaz']) : '')) . $extra . '</div></div></li>';
+    };
+    $kdeVolne = function (array $sk) use ($e): string {
+      if (!$sk) return '<p class="prazdno">Žádné volné kusy.</p>';
+      $h = '<ul class="kde-l">';
+      foreach ($sk as $g) $h .= '<li>' . ($g['dekor'] !== '' ? sk_vzorek($g['dekor']) : '<span class="ik">' . $g['ik'] . '</span>') . '<div><b>' . (int)$g['n'] . '×</b> ' . $e($g['ik'] . ' ' . $g['txt'])
+        . ($g['rez'] ? '<div class="kde-rez">🔒 rezervováno pro ' . $e(implode(', ', array_map(fn($c) => 'obj. ' . $c, $g['rez']))) . ($g['n'] > count($g['rez']) ? ' · volných ' . ($g['n'] - count($g['rez'])) : '') . '</div>' : '') . '</div></li>';
+      return $h . '</ul>';
+    };
+  ?>
+  <div class="box" id="k-kde"><h3 class="odd o-5"><i>📍</i>Co máme skladem a kde<span><a href="sklad-volne.php">volný sklad →</a></span></h3>
+    <div class="kde">
+      <div class="kde-s s-most"><div class="kde-h">🏠 <b>MOST</b> <span>náš sklad</span><em><?= count($vyz) + $nMost ?> ks</em></div>
+        <h4>🔧 Dveře zákazníků – vyzvednuté, čekají na montáž (<?= count($vyz) ?>)</h4>
+        <?php if (!$vyz): ?><p class="prazdno">Žádné.</p><?php else: ?><ul class="kde-l"><?php foreach ($vyz as $r) echo $kdeRadek($r); ?></ul><?php endif; ?>
+        <h4>🏬 Volné kusy bez zákazníka (<?= $nMost ?>)</h4><?= $kdeVolne($mostVolne) ?>
+      </div>
+      <div class="kde-s s-kv"><div class="kde-h">🏭 <b>KARLOVY VARY</b> <span>KV Doors</span><em><?= count($ve_skladu) + $nKv ?> ks</em></div>
+        <h4>🚚 Objednáno v KV Doors – k vyzvednutí (<?= count($ve_skladu) ?>)</h4>
+        <?php if (!$ve_skladu): ?><p class="prazdno">Nic nečeká na vyzvednutí.</p><?php else: ?><ul class="kde-l"><?php foreach ($ve_skladu as $r) echo $kdeRadek($r, ' · <a href="sklad.php?davka=' . $r['davka'] . '">📋 list č. ' . $r['davka'] . '</a>'); ?></ul><?php endif; ?>
+        <h4>🏬 Volné kusy uložené v KV (<?= $nKv ?>)</h4><?= $kdeVolne($kvVolne) ?>
+      </div>
+    </div>
+    <p class="mut" style="margin:8px 0 0">„K objednání“ níž ještě nikde neleží – to jsou dveře, které teprve objednáš v KV Doors. Kde leží volný kus, změníš ve <a href="sklad-volne.php">Volném skladu</a> (🚚 Přesunout).</p>
+  </div>
+
+  <div class="box" id="k-obj"><h3 class="odd o-1"><i>🛒</i>K objednání v KV Doors (ještě neobjednáno)<span><?= count($k_obj) ?> ks</span></h3>
     <p class="mut" style="margin-top:0">Objednávky dveří PREMIUM 60 od zákazníků, seřazené podle slíbeného termínu montáže. Zaškrtni, co chceš objednat, a vytvoř list pro sklad.</p>
     <?= svo_formular_html() ?>
     <?php if (!$k_obj): ?><p class="prazdno">Nic k objednání.</p><?php else: ?>
@@ -287,14 +353,14 @@ h4{margin:12px 0 6px;font-size:15px;color:#35414f}
       <p><textarea name="poznamka" rows="2" placeholder="Poznámka pro sklad (např. Všechny nové kování hranaté INOX)"></textarea></p>
       <button class="velke">📋 Vytvořit list pro sklad ze zaškrtnutých</button></form><?php endif; ?></div>
 
-  <div class="box" id="k-vyz"><h3 class="odd o-2"><i>🚚</i>Objednáno ve skladu – k vyzvednutí<span><?= count($ve_skladu) ?> ks</span></h3>
+  <div class="box" id="k-vyz"><h3 class="odd o-2"><i>🚚</i>🏭 Karlovy Vary (KV Doors) – objednáno, k vyzvednutí<span><?= count($ve_skladu) ?> ks</span></h3>
     <?php if (!$ve_skladu): ?><p class="prazdno">Nic nečeká na vyzvednutí.</p><?php else: ?>
     <form method="post"><input type="hidden" name="akce" value="vyzvednuto">
       <div class="lista"><?= $vyberVse ?> <span class="mut">Nejjednodušší je naskenovat QR kód z listu. Tady jde zapsat i ručně.</span></div>
       <div class="mrizka"><?php foreach ($ve_skladu as $r) echo $karta($r, true, '<div class="mut" style="margin-top:4px"><a href="sklad.php?davka=' . $r['davka'] . '">📋 list č. ' . $r['davka'] . '</a></div>'); ?></div>
       <p><button class="velke" style="background:#16a34a">✅ Zaškrtnuté vyzvednuto – jsou u nás</button> <button class="sec" name="akce" value="zpet" onclick="return confirm('Vrátit označené zpět do „K objednání“?')">↩ Vrátit zpět do „K objednání“</button></p></form><?php endif; ?></div>
 
-  <div class="box" id="k-mont"><h3 class="odd o-3"><i>🔧</i>Vyzvednuto, u nás – čeká na montáž<span><?= count($vyz) ?> ks</span></h3>
+  <div class="box" id="k-mont"><h3 class="odd o-3"><i>🔧</i>🏠 Most – vyzvednuto, u nás, čeká na montáž<span><?= count($vyz) ?> ks</span></h3>
     <?php if (!$vyz): ?><p class="prazdno">Žádné vyzvednuté dveře nečekají na montáž.</p><?php else: ?>
     <div class="mrizka"><?php foreach ($vyz as $r) echo $karta($r, false); ?></div><?php endif; ?></div>
   <?php
@@ -303,7 +369,7 @@ h4{margin:12px 0 6px;font-size:15px;color:#35414f}
     $souhrn = [];
     foreach ($kontrola as $r) { $k = implode(' | ', [$r['dvere'] ?: '?', $r['zarubne'] ?: '?', $r['odstin'] ?: '?', $r['kovani'] ?: '?', $r['sirka'] ?: '?']); $souhrn[$k] = ($souhrn[$k] ?? 0) + 1; }
   ?>
-  <div class="box" id="k-kontrola"><h3 class="odd o-4"><i>🔍</i>Kontrola skladu – co má být u nás<span><?= count($kontrola) ?> ks</span></h3>
+  <div class="box" id="k-kontrola"><h3 class="odd o-4"><i>🔍</i>Kontrola skladu Most – co má být u nás<span><?= count($kontrola) ?> ks</span></h3>
     <p class="mut" style="margin-top:0">Dveře zákazníků označené jako vyzvednuté, které ještě nejsou namontované ani vyřízené. Podle tohoto seznamu zkontroluj, co fyzicky leží u nás. (Dveře na náš sklad jsou ve <a href="sklad-volne.php">Volném skladu</a>.)</p>
     <?php if (!$kontrola): ?><p class="prazdno">Nic – žádné vyzvednuté a dosud nepředané dveře.</p><?php else: ?>
     <h4>Souhrn podle provedení</h4>

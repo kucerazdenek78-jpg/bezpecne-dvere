@@ -16,6 +16,8 @@
 // 11. 12. 2026 (večer, Zdeněk): seznam kusů jako karty na všech šířkách (v tabulce se na širší obrazovce rozpadal); v ✏️ Upravit tlačítko
 //   „📸 Načíst štítek k tomuto kusu“: kód ze štítku jde do poznámky a ukáže se, jestli štítek sedí s kusem (převzít údaje jen tlačítkem).
 // 11. 12. 2026 (večer): kus zadaný jako „Jiné“ (např. práh z doby, kdy práh nebyl druh) jde v ✏️ Upravit převést na práh / zárubeň / křídlo / kování.
+// 19. 12. 2026 (Zdeněk): DVA SKLADY – každý kus má, kde fyzicky leží: 🏠 Most (náš sklad) nebo 🏭 Karlovy Vary (KV Doors), sloupec misto.
+//   Při přidání se vybírá sklad (výchozí Most), u kusu jde přesunout (… → Přesunout) i změnit v ✏️ Upravit, nahoře počty po skladech.
 require __DIR__ . '/lib/start.php';
 if (pres_tunel()) {
   $host = strtolower(explode(':', $_SERVER['HTTP_HOST'] ?? '')[0]);
@@ -97,14 +99,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($druh === 'zarubne' && ($r['dekor'] === '' || $strana === '' || $r['sirka'] === '')) { header('Location: sklad-volne.php?chyba=zarubne'); exit; }
     if ($druh === 'prah' && ($r['dekor'] === '' || $r['sirka'] === '')) { header('Location: sklad-volne.php?chyba=prah'); exit; }
     if (in_array($druh, ['kovani', 'zamek', 'jine'], true) && $r['popis'] === '') { header('Location: sklad-volne.php?chyba=popis'); exit; }
-    $ins = $pdo->prepare('INSERT INTO sklad_volne (druh, model, dekor, strana, smer, sirka, popis, poznamka, sada, stav, pridano, pridal) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+    $misto = isset(SV_MISTA[$_POST['misto'] ?? '']) ? (string)$_POST['misto'] : 'most';
+    $ins = $pdo->prepare('INSERT INTO sklad_volne (druh, model, dekor, strana, smer, sirka, popis, poznamka, sada, stav, pridano, pridal, misto) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)');
     $ted = date('Y-m-d H:i:s'); $n = 0;
     $pdo->beginTransaction();
     for ($i = 0; $i < $pocet; $i++) {
-      $ins->execute([$druh, $r['model'], $r['dekor'], $r['strana'], $r['smer'], $r['sirka'], $r['popis'], $r['poznamka'], null, 'skladem', $ted, $kdo]); $n++;
+      $ins->execute([$druh, $r['model'], $r['dekor'], $r['strana'], $r['smer'], $r['sirka'], $r['popis'], $r['poznamka'], null, 'skladem', $ted, $kdo, $misto]); $n++;
     }
     $pdo->commit();
-    header('Location: sklad-volne.php?pridano=' . $n . '&druh=' . $druh); exit;
+    header('Location: sklad-volne.php?pridano=' . $n . '&druh=' . $druh . '&misto=' . $misto); exit;
   }
   $id = (int)($_POST['id'] ?? 0);
   $st = $pdo->prepare('SELECT * FROM sklad_volne WHERE id=?'); $st->execute([$id]); $kus = $st->fetch(PDO::FETCH_ASSOC);
@@ -127,7 +130,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $pdo->prepare('UPDATE sklad_volne SET popis=?, poznamka=?, upraveno=?, upravil=? WHERE id=?')->execute([$po, $pozn, $ted, $kdo, $id]);
     }
     if ($prevod) $pdo->prepare('UPDATE sklad_volne SET druh=?, model=?' . ($druh === 'kovani' ? '' : ", popis=''") . ' WHERE id=?')->execute([$druh, SV_MODEL, $id]);
+    if (isset(SV_MISTA[$_POST['misto'] ?? ''])) $pdo->prepare('UPDATE sklad_volne SET misto=? WHERE id=?')->execute([(string)$_POST['misto'], $id]);
     header('Location: sklad-volne.php?upraveno=' . $id . '#kus' . $id); exit;
+  }
+  if ($akce === 'presun' && $kus['stav'] === 'skladem' && isset(SV_MISTA[$_POST['misto'] ?? ''])) {   // 19. 12. 2026: přesun mezi sklady Most ↔ Karlovy Vary
+    $pdo->prepare('UPDATE sklad_volne SET misto=?, upraveno=?, upravil=? WHERE id=?')->execute([(string)$_POST['misto'], date('Y-m-d H:i:s'), $kdo, $id]);
+    header('Location: sklad-volne.php?presunuto=' . $id . '#kus' . $id); exit;
   }
   if ($akce === 'vydat' && $kus['stav'] === 'skladem') {
     $zid = (int)($_POST['zadost_id'] ?? 0);
@@ -152,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($dily) { $sq = $pdo->prepare('UPDATE sklad_volne SET sada=? WHERE id=?'); foreach ($dily as $kk) $sq->execute([$id, $kk]); }
     if ($zapsat) { $pdo->prepare("UPDATE zadosti SET sklad_stav='vyzvednuto' WHERE id=? AND (sklad_stav IS NULL OR sklad_stav='')")->execute([$zid]); bd_stavy_sync($pdo, true); }
     $popisy = []; foreach ($ids as $i) { $q = $pdo->prepare('SELECT * FROM sklad_volne WHERE id=?'); $q->execute([$i]); $popisy[] = sv_popis($q->fetch(PDO::FETCH_ASSOC)); }
-    sv_hist($pdo, $zid, 'vydáno z volného skladu (centrála)', implode(' + ', $popisy) . ($zapsat ? ' · dveře zapsány jako skladem u nás' : '') . ' [' . $kdo . ']');
+    sv_hist($pdo, $zid, 'vydáno z volného skladu (' . sv_misto_txt($kus, true) . ')', implode(' + ', $popisy) . ($zapsat ? ' · dveře zapsány jako skladem u nás' : '') . ' [' . $kdo . ']');
     $d = json_decode((string)$obj['data_json'], true) ?: [];
     header('Location: sklad-volne.php?vydano=' . count($ids) . '&obj=' . rawurlencode((string)($d['obj_cislo'] ?? $obj['cislo']))); exit;
   }
@@ -166,7 +174,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $pdo->prepare("UPDATE zadosti SET sklad_stav=NULL WHERE id=? AND sklad_stav='vyzvednuto' AND (sklad_davka IS NULL OR sklad_davka=0)")->execute([(int)$kus['zadost_id']]);
       bd_stavy_sync($pdo, true);
     }
-    if ($kus['stav'] === 'vydano' && (int)$kus['zadost_id'] > 0) sv_hist($pdo, (int)$kus['zadost_id'], 'vráceno na volný sklad (centrála)', sv_popis($kus) . ' [' . $kdo . ']');
+    if ($kus['stav'] === 'vydano' && (int)$kus['zadost_id'] > 0) sv_hist($pdo, (int)$kus['zadost_id'], 'vráceno na volný sklad (' . sv_misto_txt($kus, true) . ')', sv_popis($kus) . ' [' . $kdo . ']');
     $up = $pdo->prepare("UPDATE sklad_volne SET stav='skladem', zadost_id=NULL, vydano=NULL, vydal=NULL, zapsano_obj=0, pozn_vydani=NULL, sada=NULL WHERE id=?");
     foreach ($ids as $i) $up->execute([$i]);
 
@@ -187,6 +195,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ── data ──
 $skladem = $pdo->query("SELECT * FROM sklad_volne WHERE stav='skladem' ORDER BY druh, model, dekor, strana, smer, sirka, popis, id")->fetchAll(PDO::FETCH_ASSOC);
+// 19. 12. 2026: počty po skladech (Most / Karlovy Vary)
+$pocMisto = []; foreach (array_keys(SV_MISTA) as $m) $pocMisto[$m] = ['dvere' => 0, 'zarubne' => 0, 'prah' => 0, 'kovani' => 0, 'zamek' => 0, 'jine' => 0, 'vse' => 0];
+foreach ($skladem as $r) { $m = sv_misto($r); $pocMisto[$m][$r['druh']] = ($pocMisto[$m][$r['druh']] ?? 0) + 1; $pocMisto[$m]['vse']++; }
 $objOtevrene = sv_otevrene_objednavky($pdo);
 $shody = sv_shody($pdo, $skladem, $objOtevrene);          // id objednávky → [id dveří na skladu]
 $objMap = []; foreach ($objOtevrene as $o) $objMap[$o['id']] = $o;
@@ -236,7 +247,7 @@ foreach (array_keys(SV_DEKORY) as $nm) {
   $dv = []; $zr = []; $pr = []; $b = ['dvere' => [], 'zarubne' => [], 'prah' => [], 'sady' => 0, 'chybi' => []];
   foreach ($skladem as $r) {
     if (sv_norm($r['dekor']) !== sv_norm($nm)) continue;
-    $w = $r['sirka'] !== '' ? $r['sirka'] . ' cm' : '?';
+    $w = ($r['sirka'] !== '' ? $r['sirka'] . ' cm' : '?') . (sv_misto($r) === 'kv' ? ' · KV' : '');
     if ($r['druh'] === 'dvere') { $dv[] = $r; $b['dvere'][$r['strana']][$w] = ($b['dvere'][$r['strana']][$w] ?? 0) + 1; }
     elseif ($r['druh'] === 'zarubne') { $zr[] = $r; $b['zarubne'][$r['strana']][$w] = ($b['zarubne'][$r['strana']][$w] ?? 0) + 1; }
     elseif ($r['druh'] === 'prah') { $pr[] = $r; $b['prah'][$w] = ($b['prah'][$w] ?? 0) + 1; }
@@ -253,7 +264,7 @@ foreach (array_keys(SV_DEKORY) as $nm) {
   $sadyCelkem += $b['sady']; $barvy[$nm] = $b;
 }
 ?><!doctype html><html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<link rel="manifest" href="kartoteka-manifest.php" crossorigin="use-credentials"><link rel="icon" href="kartoteka-192.png"><link rel="apple-touch-icon" href="kartoteka-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kartotéka"><title>Volný sklad na centrále – Bezpečné dveře</title><style>
+<link rel="manifest" href="kartoteka-manifest.php" crossorigin="use-credentials"><link rel="icon" href="kartoteka-192.png"><link rel="apple-touch-icon" href="kartoteka-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kartotéka"><title>Volný sklad – Most a Karlovy Vary – Bezpečné dveře</title><style>
 body{font:15px/1.45 system-ui,Arial,sans-serif;margin:0;background:#f3f5f8;color:#1b2430}
 main{max-width:1100px;margin:0 auto;padding:16px}
 .box{background:#fff;border-radius:10px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px #0002}
@@ -285,6 +296,9 @@ tr.vybrany td{background:#fff8e0}
 .kpi>*{border-radius:12px;padding:10px 12px;font-size:13px;color:#35414f;text-decoration:none;background:#f3f6fb;display:block}
 .kpi i{font-style:normal;font-size:18px;float:right;opacity:.8}.kpi b{display:block;font-size:26px;line-height:1.1;color:#1b2430}
 .kpi .k0{background:#e3f6ea}.kpi .k0 b{color:#14653a}
+.mista{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px;margin:0 0 10px}.misto{background:#fff;color:#1b2430;border-radius:12px;padding:10px 12px;box-shadow:0 2px 6px #0003;border-left:6px solid #16a34a}.misto.m-kv{border-left-color:#9333ea}
+.misto .mh{font-size:17px}.misto .mh span{color:#6b7787;font-size:13px}.misto .mp{font-size:14px;color:#35414f;margin-top:3px}
+.mchip{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap;vertical-align:middle;background:#dcfce7;color:#14653a}.mchip.m-kv{background:#f3e8ff;color:#6b21a8}
 .nezar{display:block;margin-top:10px;background:#fff4d6;border:1px solid #f2d48a;color:#6b4a00;border-radius:10px;padding:9px 12px;font-size:14px;text-decoration:none}
 .barvy{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
 .barva{border:1px solid #e4e8ee;border-radius:12px;padding:10px 12px}
@@ -328,12 +342,15 @@ if (isset($_GET['vraceno'])) $hl = '↩️ Vráceno zpět na volný sklad (' . (
 if (isset($_GET['odepsano'])) $hl = 'Kus je odepsaný (je v historii dole).';
 if (isset($_GET['smazano'])) $hl = '🗑 Smazáno.';
 if (isset($_GET['upraveno'])) $hl = '✏️ Kus #' . (int)$_GET['upraveno'] . ' upraven.';
+if (isset($_GET['presunuto'])) { $__p = $pdo->prepare('SELECT * FROM sklad_volne WHERE id=?'); $__p->execute([(int)$_GET['presunuto']]); $hl = '🚚 Kus #' . (int)$_GET['presunuto'] . ' je teď ve skladu ' . $e(sv_misto_txt($__p->fetch(PDO::FETCH_ASSOC) ?: null)) . '.'; }
 $chyby = ['dvere' => 'U dveří vyplň dekor, stranu a šířku.', 'zarubne' => 'U zárubně vyplň dekor, stranu a šířku.', 'prah' => 'U prahu vyplň dekor a šířku.', 'sestava' => 'Sestava nesedí: zárubeň a práh musí mít stejnou barvu (a zárubeň stejnou stranu a šířku) jako dveřní křídlo. Nic se nevydalo.', 'popis' => 'Napiš, co to je (popis).', 'obj' => 'Vyber objednávku.', 'kus' => 'Kus nenalezen.', 'druh' => 'Vyber, co přidáváš.', 'kovani' => 'Vyber, které kování.'];
 if ($hl !== ''): ?><div class="box ok"><?= $hl ?></div><?php endif;
 if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']] ?? 'Něco se nepovedlo.') ?></div><?php endif; ?>
 
-<div class="box hero"><h2>🏬 Volný sklad na centrále</h2>
-  <p class="mut" style="margin:0 0 10px">Kusy PREMIUM 60, které máme u nás a zatím nepatří žádnému zákazníkovi.</p>
+<div class="box hero"><h2>🏬 Volný sklad – Most a Karlovy Vary</h2>
+  <p class="mut" style="margin:0 0 10px">Kusy PREMIUM 60, které máme a zatím nepatří žádnému zákazníkovi. U každého kusu je vidět, ve kterém skladu leží.</p>
+  <div class="mista"><?php foreach (SV_MISTA as $mk => [$mi, $mn, $mp]): $pm = $pocMisto[$mk]; ?><div class="misto m-<?= $mk ?>"><div class="mh"><?= $mi ?> <b><?= $e($mn) ?></b> <span><?= $e($mp) ?></span></div>
+    <?php if (!$pm['vse']): ?><div class="mp">nic tu neleží</div><?php else: ?><div class="mp"><?= implode(' · ', array_filter([$pm['dvere'] ? $pm['dvere'] . ' křídel' : '', $pm['zarubne'] ? $pm['zarubne'] . ' zárubní' : '', $pm['prah'] ? $pm['prah'] . ' prahů' : '', $pm['kovani'] ? $pm['kovani'] . ' kování' : '', $pm['zamek'] ? $pm['zamek'] . ' zámků' : '', $pm['jine'] ? $pm['jine'] . ' jiné' : ''])) ?></div><?php endif; ?></div><?php endforeach; ?></div>
   <ol class="kroky"><li><b>Přijmi</b> každý díl zvlášť<span>křídlo, zárubeň, práh, kování – každý má svůj štítek</span></li><li><b>Vydej</b> křídlo k objednávce<span>zárubeň a práh se k němu nabídnou jen ve stejné barvě</span></li><li><b>Hotovo</b><span>kusy zmizí ze skladu a zapíšou se k objednávce</span></li></ol>
   <div class="kpi">
     <a href="#odd-dvere" class="k1"><i>🚪</i><b><?= $poc['dvere'] ?></b>křídel</a><a href="#odd-zarubne" class="k2"><i>🔲</i><b><?= $poc['zarubne'] ?></b>zárubní</a><a href="#odd-prah" class="k3"><i>➖</i><b><?= $poc['prah'] ?></b>prahů</a><a href="#odd-kovani" class="k4"><i>🔩</i><b><?= $poc['kovani'] ?></b>kování</a><?php if ($poc['zamek']): ?><a href="#odd-zamek" class="k5"><i>🔐</i><b><?= $poc['zamek'] ?></b>zámků</a><?php endif; ?>
@@ -369,6 +386,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
         <?php foreach (SV_KOVANI as $kv): ?><label><input type="radio" name="kovani" value="<?= $e($kv) ?>"><span><?= $e($kv) ?></span></label><?php endforeach; ?>
       </div></div>
       <label data-pro="zamek jine" style="grid-column:1/-1">Co to je<input name="popis" autocomplete="off" placeholder="např. Bezpečnostní vložka"><span class="rych" id="rych"></span></label>
+      <div style="grid-column:1/-1"><span style="font-size:13px;color:#4a5566">Ve kterém skladu leží</span><div class="seg"><?php foreach (SV_MISTA as $mk => [$mi, $mn, $mp]): ?><label><input type="radio" name="misto" value="<?= $mk ?>"<?= $mk === (isset(SV_MISTA[$_GET['misto'] ?? '']) ? $_GET['misto'] : 'most') ? ' checked' : '' ?>><?= $mi . ' ' . $e($mn) ?> <small>(<?= $e($mp) ?>)</small></label><?php endforeach; ?></div></div>
       <label>Počet kusů<input name="pocet" type="number" min="1" max="50" value="1"></label>
       <label>Poznámka<input name="poznamka" maxlength="500" placeholder="nepovinné (kde leží, od koho…)"></label>
     </div>
@@ -459,7 +477,7 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
     usort($mZar, fn($a, $b) => ((int)$b['sada'] === $rid) <=> ((int)$a['sada'] === $rid));   // dřív navázaná zárubeň první ?>
     <div class="kus d-<?= $r['druh'] ?><?= $vybrat === $rid ? ' vybrany' : '' ?><?= $r['druh'] === 'jine' ? ' jine' : '' ?>" id="kus<?= $rid ?>">
       <div class="kh"><?= in_array($r['druh'], ['dvere', 'zarubne', 'prah'], true) && isset(SV_DEKORY[$r['dekor']]) ? sv_vzorek($r['dekor']) : '<span class="ik' . ($r['druh'] === 'kovani' ? (mb_stripos($r['popis'], 'černé') !== false ? ' kc' : ' ki') : '') . '">' . SV_DRUHY[$r['druh']][0] . '</span>' ?>
-        <div class="kt"><div class="kn"><?= $e(sv_nazev($r)) ?> <span class="id">#<?= $rid ?></span></div>
+        <div class="kt"><div class="kn"><?= $e(sv_nazev($r)) ?> <span class="id">#<?= $rid ?></span> <span class="mchip m-<?= sv_misto($r) ?>"><?= $e(sv_misto_txt($r, true)) ?></span></div>
           <div class="tagy"><?php foreach (sv_tagy($r) as $tg): ?><span class="tg"><?= $e($tg) ?></span><?php endforeach; ?></div></div></div>
       <?php if ($r['druh'] === 'dvere'): ?><div class="sada"><span class="chip <?= $mZar ? 'ok' : 'warn' ?>"><?= $mZar ? '✔ zárubeň do sady (' . count($mZar) . ')' : '✖ zárubeň do sady chybí' ?></span> <span class="chip <?= $mPrah ? 'ok' : 'warn' ?>"><?= $mPrah ? '✔ práh do sady (' . count($mPrah) . ')' : '✖ práh do sady chybí' ?></span></div><?php endif; ?>
       <?php if ($r['poznamka'] !== ''): ?><div class="pz">🏷 <?= $e($r['poznamka']) ?></div><?php endif; ?>
@@ -502,10 +520,12 @@ if (isset($_GET['chyba'])): ?><div class="box err"><?= $e($chyby[$_GET['chyba']]
             <div class="ndg" data-pro="dvere zarubne prah" style="display:none"><span class="lb">Šířka</span><div class="seg"><?php foreach (['80', '90'] as $v): ?><label><input type="radio" name="sirka" value="<?= $v ?>"<?= $tipS === $v ? ' checked' : '' ?> required disabled><?= $v ?> cm</label><?php endforeach; ?></div></div>
             <div class="ndg" data-pro="kovani" style="display:none"><span class="lb">Které kování</span><div class="kov"><?php foreach (SV_KOVANI as $kv): ?><label><input type="radio" name="kovani" value="<?= $e($kv) ?>" required disabled><span><?= $e($kv) ?></span></label><?php endforeach; ?></div></div>
           <?php endif; ?>
+            <span class="lb">Ve kterém skladu leží</span><div class="seg"><?php foreach (SV_MISTA as $mk => [$mi, $mn, $mp]): ?><label><input type="radio" name="misto" value="<?= $mk ?>"<?= sv_misto($r) === $mk ? ' checked' : '' ?>><?= $mi . ' ' . $e($mn) ?></label><?php endforeach; ?></div>
             <span class="lb">Poznámka</span><input type="text" name="poznamka" maxlength="500" value="<?= $e($r['poznamka']) ?>">
             <?php if (in_array($r['druh'], ['dvere', 'zarubne', 'prah', 'kovani'], true)): ?><input type="file" class="stF" accept="image/*" capture="environment" style="display:none"><button type="button" class="sec mini stB" data-druh="<?= $e($r['druh']) ?>">📸 Načíst štítek k tomuto kusu</button><div class="stv" style="display:none"></div><?php endif; ?>
             <button class="mini">💾 Uložit změny</button></form>
         </details>
+        <?php $__jinam = sv_misto($r) === 'kv' ? 'most' : 'kv'; ?><form method="post" style="display:inline-block;vertical-align:top;margin:0 4px 4px 0"><input type="hidden" name="akce" value="presun"><input type="hidden" name="id" value="<?= $rid ?>"><input type="hidden" name="misto" value="<?= $__jinam ?>"><button class="sec mini" onclick="return confirm('Přesunout kus #<?= $rid ?> do skladu <?= $e(SV_MISTA[$__jinam][1]) ?>?')">🚚 Přesunout do <?= $e(SV_MISTA[$__jinam][1] === 'Karlovy Vary' ? 'KV' : SV_MISTA[$__jinam][1]) ?></button></form>
         <details class="vyd"><summary class="btn sec mini">…</summary>
           <form method="post" style="margin:4px 0"><input type="hidden" name="akce" value="odepsat"><input type="hidden" name="id" value="<?= $rid ?>"><input type="text" name="pozn_vydani" maxlength="300" placeholder="proč (poškozené, prodané bez objednávky…)"><button class="sec mini" onclick="return confirm('Odepsat kus #<?= $rid ?> ze skladu?')">Odepsat</button></form>
           <?php if ($admin): ?><form method="post"><input type="hidden" name="akce" value="smazat"><input type="hidden" name="id" value="<?= $rid ?>"><button class="red mini" onclick="return confirm('Smazat kus #<?= $rid ?>? (jen když byl zadaný omylem)')">🗑 Smazat (zadáno omylem)</button></form><?php endif; ?>
