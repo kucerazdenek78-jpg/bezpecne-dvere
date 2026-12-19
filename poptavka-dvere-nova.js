@@ -20,6 +20,24 @@
   /* ── barvy kování pro kreslené obrázky ── */
   var COL = { inox: '#b9c0c6', chrom: '#cfd4d8', cerna: '#26292b', bronz: '#8a6a43' };
 
+  /* ── kování PREMIUM 60 (Zdeněk 19. 12. 2026) ──
+     Od 1. 1. 2027 už jen HRANATÉ INOX; zaoblené INOX z nabídky zmizí samo (P60_BEZ_ZAOBLENE_INOX_OD).
+     Zaoblené černé se nabízí, dokud nedorazí zásilka hranatého černého. Až dorazí, nastavit P60_HRANATE_CERNE_OD
+     na datum (RRRR-MM-DD): od toho dne se místo zaobleného černého nabízí hranaté černé. Prázdné = ještě ne.
+     Datum je podle hodin v počítači/tabletu prodejce. Stejný kód je v poptavka-dvere.js i poptavka-dvere-nova.js. */
+  var P60_BEZ_ZAOBLENE_INOX_OD = '2027-01-01';
+  var P60_HRANATE_CERNE_OD = '';
+  function p60Kovani() {
+    var t = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var dnes = t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate());
+    var l = [];
+    if (P60_HRANATE_CERNE_OD && dnes >= P60_HRANATE_CERNE_OD) l.push({ n: 'Hranaté černé kování, černé krytky a černé kukátko', d: ['square', 'cerna'] });
+    else l.push({ n: 'Zaoblené černé kování, černé krytky a černé kukátko', d: ['round', 'cerna'] });
+    if (dnes < P60_BEZ_ZAOBLENE_INOX_OD) l.push({ n: 'Zaoblené INOX kování, inox krytky a stříbrné kukátko', d: ['round', 'inox'] });
+    l.push({ n: 'Hranaté INOX kování, inox krytky a stříbrné kukátko', d: ['square', 'inox'] });
+    return l;
+  }
+
   var MODELS = {
     premium60: {
       name: 'PREMIUM 60', spec: 'RC3 · EI 60 · 42 dB', tag: 'TOP',
@@ -37,11 +55,7 @@
       ],
       shadeHint: 'skladem = montáž do 14 dnů · příplatkové odstíny 8–12 týdnů',
       hwLegend: 'Kování a kukátko',
-      hardware: [
-        { n: 'Zaoblené černé kování, černé krytky a černé kukátko', d: ['round', 'cerna'] },
-        { n: 'Zaoblené INOX kování, inox krytky a stříbrné kukátko', d: ['round', 'inox'] },
-        { n: 'Hranaté INOX kování, inox krytky a stříbrné kukátko', d: ['square', 'inox'] }
-      ],
+      hardware: p60Kovani(),
       widths: [['80'], ['90'], ['Nevím']],
       widthHint: 'Standardní šířka je 80 cm. Šířku 90 cm s vámi ověříme.',
       warranty: [['Základní záruka 2 roky', 0]],
