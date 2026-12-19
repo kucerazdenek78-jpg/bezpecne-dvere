@@ -8,6 +8,18 @@ require_once __DIR__ . '/sklad-volne.php';
 // (křídlo + zárubeň + práh + kování), štítky se k nim dají načíst potom v ✏️ Upravit. Tabulka sklad_volne_obj: jeden řádek = jedny dveře.
 const SVO_DEKORY = ['Černá perleť', 'Dub', 'Ořech', 'Světlé wenge', 'Bílá', 'Antracit', 'Bílá wenge', 'Ocelově šedá'];
 const SVO_KOVANI = ['Zaoblené černé kování, černé krytky a černé kukátko', 'Zaoblené INOX kování, inox krytky a stříbrné kukátko', 'Hranaté INOX kování, inox krytky a stříbrné kukátko'];
+// 19. 12. 2026 (Zdeněk): od 1. 1. 2027 už jen hranaté INOX (zaoblené INOX se nenabízí). Zaoblené černé se nabízí, dokud nedorazí zásilka
+// hranatého černého; pak nastavit SVO_HRANATE_CERNE_OD na datum 'RRRR-MM-DD' (stejně jako P60_HRANATE_CERNE_OD v poptavka-dvere-nova.js na webu).
+const SVO_BEZ_ZAOBLENE_INOX_OD = '2027-01-01';
+const SVO_HRANATE_CERNE_OD = '';
+const SVO_HRANATE_CERNE = 'Hranaté černé kování, černé krytky a černé kukátko';
+function svo_kovani_nabidka(): array {
+  $dnes = date('Y-m-d'); $l = [];
+  $l[] = (SVO_HRANATE_CERNE_OD !== '' && $dnes >= SVO_HRANATE_CERNE_OD) ? SVO_HRANATE_CERNE : SVO_KOVANI[0];
+  if ($dnes < SVO_BEZ_ZAOBLENE_INOX_OD) $l[] = SVO_KOVANI[1];
+  $l[] = SVO_KOVANI[2];
+  return $l;
+}
 function svo_init(PDO $pdo): void {
   static $hotovo = false; if ($hotovo) return; $hotovo = true;
   sv_init($pdo);
@@ -40,7 +52,7 @@ function svo_pridat(PDO $pdo, array $p, string $kdo): int {
   $dekor = (string)($p['svo_dekor'] ?? ''); $strana = (string)($p['svo_strana'] ?? ''); $sirka = (string)($p['svo_sirka'] ?? '');
   $sada = empty($p['svo_jen_kridlo']) ? 1 : 0; $kov = (string)($p['svo_kovani'] ?? '');
   if (!in_array($dekor, SVO_DEKORY, true) || !in_array($strana, ['levé', 'pravé'], true) || !in_array($sirka, ['80', '90'], true)) return 0;
-  if ($sada && !in_array($kov, SVO_KOVANI, true)) return 0;
+  if ($sada && !in_array($kov, svo_kovani_nabidka(), true)) return 0;
   if (!$sada) $kov = '';
   $n = max(1, min(20, (int)($p['svo_pocet'] ?? 1)));
   $poz = mb_substr(trim((string)($p['svo_poznamka'] ?? '')), 0, 300);
@@ -93,7 +105,7 @@ function svo_formular_html(): string {
   $o .= '</div></div><div class="svo-r"><b>Strana (dovnitř)</b><div class="svo-dl"><label><input type="radio" name="svo_strana" value="levé" checked><span>Levé</span></label><label><input type="radio" name="svo_strana" value="pravé"><span>Pravé</span></label></div></div>'
     . '<div class="svo-r"><b>Šířka</b><div class="svo-dl"><label><input type="radio" name="svo_sirka" value="80" checked><span>80 cm</span></label><label><input type="radio" name="svo_sirka" value="90"><span>90 cm</span></label></div></div>'
     . '<div class="svo-r"><b>Kování</b><div class="svo-dl">';
-  foreach (SVO_KOVANI as $i => $k) $o .= '<label><input type="radio" name="svo_kovani" value="' . $h($k) . '"' . ($i === 2 ? ' checked' : '') . '><span>' . $h(svo_kovani_kratce($k)) . '</span></label>';
+  foreach (svo_kovani_nabidka() as $k) $o .= '<label><input type="radio" name="svo_kovani" value="' . $h($k) . '"' . ($k === SVO_KOVANI[2] ? ' checked' : '') . '><span>' . $h(svo_kovani_kratce($k)) . '</span></label>';
   $o .= '</div></div><div class="svo-r"><label class="svo-ch"><input type="checkbox" name="svo_jen_kridlo" value="1"> jen křídlo (bez zárubně, prahu a kování)</label></div>'
     . '<div class="svo-r" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end"><label><b>Počet</b><br><input type="number" name="svo_pocet" value="1" min="1" max="20" style="width:80px;padding:8px;border:1px solid #c9d1dc;border-radius:8px;font:inherit"></label>'
     . '<label style="flex:1;min-width:200px"><b>Poznámka</b> <span class="mut">(nepovinné)</span><br><input name="svo_poznamka" maxlength="300" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #c9d1dc;border-radius:8px;font:inherit"></label>'
