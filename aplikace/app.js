@@ -956,7 +956,7 @@
         (w.ext ? 'prodloužená záruka na ' + w.ext + ' let od předání' : 'základní záruka 2 roky' + (dv.zaruka_do && !intr ? ' (včetně bonusu, pokud zapisujete údržbu)' : '')) + '</div></div>';
     }
     h += intr ? '</div>' : (doorToken(dv) ? '<div id="bnBox"></div>' : '<p class="small">Bonus za registraci a prodloužení záruky najdete po spárování dveří s objednávkou.</p>') +
-      '<p class="small"><a href="../podminky-prodlouzeni-zaruky.html" target="_blank">Podmínky bonusu a prodloužení záruky</a></p></div>';
+      '<p class="small"><a href="../podminky-prodlouzeni-zaruky.html" target="_blank">Podmínky bonusu a prodloužení záruky</a>' + (intr ? '' : ' · <a href="../odstoupeni.html?druh=zaruka' + (dv.cislo ? '&amp;c=' + encodeURIComponent(dv.cislo) : '') + '" target="_blank">Odstoupit od smlouvy o prodloužení</a>') + '</p></div>';
 
     // roční prohlídka (jen bezpečnostní / požární dveře)
     if (!intr) {

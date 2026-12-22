@@ -145,6 +145,7 @@
       </div>
       <div id="psJiny" hidden><p data-f="jiny"></p></div>
       <canvas id="psNahled" class="ps-nahled" aria-label="Náhled poukazu" role="img"></canvas>
+      <p class="pv-small" id="psOdstoupit" hidden>Koupili jste poukaz online a rozmysleli jste si to? Do 14 dnů od zaplacení můžete <a id="psOdstoupitA" href="odstoupeni.html?druh=poukaz">odstoupit od smlouvy</a>.</p>
       <p class="pv-small">Potřebujete pomoct? Zavolejte +420 725 559 235 nebo napište na chci@bezpecne-dvere.cz.</p>
     </div>
   </div>
@@ -167,6 +168,7 @@
       if (window.BDPlatba) $('#psQr').getContext('2d').drawImage(BDPlatba.canvas(BDPlatba.spd(p.hodnota, p.vs, 'Darkovy poukaz ' + p.cislo), 240), 0, 0, 240, 240);
     } else if (p.stav === 'zaplaceno' || p.stav === 'uplatneno') {
       $('#psZaplaceno').hidden = false; $('#psUplatneno').hidden = p.stav !== 'uplatneno';
+      $('#psOdstoupit').hidden = p.stav !== 'zaplaceno'; $('#psOdstoupitA').href = 'odstoupeni.html?druh=poukaz&c=' + encodeURIComponent(p.cislo);
       $('#psPdf').href = API + '?akce=soubor&t=' + t;
       $('#psDoklad').onclick = function () { var b = this; b.disabled = true; Poukaz.doklad(p).then(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'Potvrzeni-platby-' + p.cislo.replace(/[ \/]/g, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); b.disabled = false; }); };
     } else { $('#psJiny').hidden = false; set('jiny', p.stav === 'zruseno' ? 'Objednávka poukazu byla zrušena. Pokud jste platbu poslali, ozvěte se nám prosím.' : 'Platnost poukazu uplynula.'); }
@@ -238,7 +240,7 @@
     <div class="footer-bottom">
       <span>© <span class="cy">2026</span><script>document.currentScript.previousElementSibling.textContent=new Date().getFullYear()</script> Bezpečné dveře · Provozovatel: Zdeněk Kučera, IČ 64682676, DIČ CZ7801242768, fakturační adresa Zd. Štěpánka 2764/1, 434 01 Most · Zapsán v živnostenském rejstříku od 13. 3. 1996 · Prodejna a vzorkovna: Obchodní 36, 434 01 Most</span>
       <span><a href="https://kartoteka.dvere.app/" title="Pro prodejce" aria-label="Pro prodejce" rel="nofollow" style="text-decoration:none;opacity:.4">🔒</a></span>
-      <span><a href="novinky.html" style="color:inherit;text-decoration:underline">Novinky</a> · <a href="zasady-osobnich-udaju.html" style="color:inherit;text-decoration:underline">Zásady osobních údajů</a> · <a href="cookies.html" style="color:inherit;text-decoration:underline">Cookies</a></span>
+      <span><a href="novinky.html" style="color:inherit;text-decoration:underline">Novinky</a> · <a href="zasady-osobnich-udaju.html" style="color:inherit;text-decoration:underline">Zásady osobních údajů</a> · <a href="cookies.html" style="color:inherit;text-decoration:underline">Cookies</a> · <a href="odstoupeni.html?druh=poukaz" style="color:inherit;text-decoration:underline">Odstoupit od smlouvy</a></span>
     </div>
   </div>
 </footer>

@@ -25,6 +25,15 @@
     if (img && src) img.src = APP + src;
   }
 
+  /* prodloužení záruky se tu kupuje online → odkaz na odstoupení od smlouvy přímo v tom boxu (22. 12. 2026) */
+  Array.prototype.forEach.call(document.querySelectorAll('.box > h2'), function (h) {
+    if (!/^(Prodloužení záruky|Prodloužená záruka)$/.test(h.textContent.trim())) return;
+    var c = /obj\.\s*(\S+)/.exec((document.querySelector('.hero-k') || {}).textContent || ''), p = document.createElement('p');
+    p.className = 'mut'; p.style.marginBottom = '0';
+    p.innerHTML = 'Od prodloužení záruky můžete do 14 dnů od zaplacení <a href="' + BASE + 'odstoupeni.html?druh=zaruka' + (c ? '&amp;c=' + encodeURIComponent(c[1]) : '') + '">odstoupit od smlouvy</a>.';
+    h.parentNode.appendChild(p);
+  });
+
   /* kolotoč reklam (stejný jako v aplikaci) */
   var box = document.getElementById('promo'), tr = document.getElementById('promoTrack'), dots = document.getElementById('promoDots');
   if (!box || !tr || !dots) return;
