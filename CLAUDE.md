@@ -160,7 +160,8 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Zdeněk 22. 12. 2026: levnější varianta vedle tedee PRO, **4 990 Kč** s DPH, montáž zdarma (stejně jako PRO), barva stříbrná (podle krabice).
 - Datum a cena na třech místech: `tedee-go2/go2.js` (`GO2_OD`; prvky `[data-go2]` / `[data-go2-pred]` v tedee.html, index.html, dvere-do-bytu.html) a `P60_GO2_OD`, `P60_GO2_CENA` v `poptavka-dvere.js` i `poptavka-dvere-nova.js`. Ukázka před datem: `?go2=ukazka` v adrese.
 - 3D model krabice `tedee-go2/tedee-go2-krabice.glb` (zdroj `tools/tedee-go2-3d/`: `build.py` v Blenderu přes `pip install bpy`, textury z fotek Zdeňka), prohlížeč `model-viewer.min.js` 4.4.0 (npm @google/model-viewer, Apache-2.0) se stahuje až u modelu. Rozměr 150 mm na výšku je odhad, poměry stran jsou spočítané z fotek.
-- Údaje jen z tedee.com a krabice: 3× CR123, 6–8 měsíců, otáčí klíčem ve vložce, vložka musí mít nouzovou funkci (spojku), Bridge zvlášť. Apple Home u GO2 neuvádět (tedee.com si protiřečí).
+- Zdeněk 22. 12. 2026: GO2 dodáváme **s redukcí na náš zámek, který je součástí dveří**, takže se nic nemusí měnit; jde dokoupit i **zvlášť za stejnou cenu**. Vystavený je na prodejně. Blok GO2 je na `tedee.html` pod zeleným blokem tedee PRO.
+- Ostatní údaje jen z tedee.com a krabice: 3× CR123, 6–8 měsíců, Bridge zvlášť. Apple Home u GO2 neuvádět (tedee.com si protiřečí).
 - NAS `lib/tedee-navod.php` je od 22. 12. 2026 obal nad `tedee-navod-zaklad.php`: objednávce s GO2 se návod k PRO neposílá (vlastní návod GO2 zatím není). Úpravy dělat v základu, záloha `/docker/formulare/zaloha-20261222-tedee-go2/`.
 - Neřešeno: `lib/dodatek.php` a papírové objednávky GO2 neznají.
 

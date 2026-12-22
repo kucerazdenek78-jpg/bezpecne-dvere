@@ -69,7 +69,7 @@
       warranty: [['Základní záruka 2 roky', 0]],
       smart: [['Bez chytrého zámku', 0], ['tedee PRO – stříbrná', 9799], ['tedee PRO – černá', 9799]].concat(P60_GO2 ? [['tedee GO2 – stříbrná', P60_GO2_CENA]] : []),
       smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby. Dodává se bez routeru (tedee Bridge), funguje lokálně přes Bluetooth v telefonu. Bez Bridge jde přidat i do Apple Home (HomeKit) – s Apple TV, HomePodem nebo iPadem v dosahu zámku ho ovládáte i na dálku – a napojit na Home Assistant přes Bluetooth. Připojení k internetu jako službu nenabízíme, nastavení je na zákazníkovi.'
-        + (P60_GO2 ? ' Levnější varianta je tedee GO2 za 4 990 Kč s DPH, montáž zdarma: taky se ovládá mobilem přes Bluetooth a dodává se bez Bridge, napájí ho 3 vyměnitelné baterie CR123 (podle výrobce vydrží 6 až 8 měsíců).' : ''),
+        + (P60_GO2 ? ' Levnější varianta je tedee GO2 za 4 990 Kč s DPH, montáž zdarma. Dodáváme ho s redukcí na zámek, který je součástí dveří, takže se nic nemusí měnit. Taky se ovládá mobilem přes Bluetooth a je bez Bridge, napájí ho 3 vyměnitelné baterie CR123 (podle výrobce vydrží 6 až 8 měsíců).' : ''),
       included: 'Nová zárubeň a práh v dekoru dveří, kování, 5 klíčů s kartou, kukátko, montáž na klíč, odvoz starých dveří a hrubý úklid.'
     },
     extreme54: {
