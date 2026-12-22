@@ -38,6 +38,14 @@
     return l;
   }
 
+  /* Chytrý zámek tedee GO2 = levnější varianta vedle tedee PRO, na webu od 1. 1. 2027 (Zdeněk 22. 12. 2026).
+     Do té doby se nenabízí; ukázka předem ?go2=ukazka. Stejné datum je v tedee-go2/go2.js. */
+  var P60_GO2_OD = '2027-01-01', P60_GO2_CENA = 4990;
+  var P60_GO2 = (function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) >= P60_GO2_OD || /[?&]go2=ukazka(&|$)/.test(location.search);
+  })();
+
   var MODELS = {
     premium60: {
       name: 'PREMIUM 60', spec: 'RC3 · EI 60 · 42 dB', tag: 'TOP',
@@ -59,8 +67,9 @@
       widths: [['80'], ['90'], ['Nevím']],
       widthHint: 'Standardní šířka je 80 cm. Šířku 90 cm s vámi ověříme.',
       warranty: [['Základní záruka 2 roky', 0]],
-      smart: [['Bez chytrého zámku', 0], ['tedee PRO – stříbrná', 9799], ['tedee PRO – černá', 9799]],
-      smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby. Dodává se bez routeru (tedee Bridge), funguje lokálně přes Bluetooth v telefonu. Bez Bridge jde přidat i do Apple Home (HomeKit) – s Apple TV, HomePodem nebo iPadem v dosahu zámku ho ovládáte i na dálku – a napojit na Home Assistant přes Bluetooth. Připojení k internetu jako službu nenabízíme, nastavení je na zákazníkovi.',
+      smart: [['Bez chytrého zámku', 0], ['tedee PRO – stříbrná', 9799], ['tedee PRO – černá', 9799]].concat(P60_GO2 ? [['tedee GO2 – stříbrná', P60_GO2_CENA]] : []),
+      smartHint: 'Chytrý zámek tedee PRO (ovládání mobilem) za 9 799 Kč s DPH, montáž zdarma. Dveře PREMIUM 60 jsou na něj připravené z výroby. Dodává se bez routeru (tedee Bridge), funguje lokálně přes Bluetooth v telefonu. Bez Bridge jde přidat i do Apple Home (HomeKit) – s Apple TV, HomePodem nebo iPadem v dosahu zámku ho ovládáte i na dálku – a napojit na Home Assistant přes Bluetooth. Připojení k internetu jako službu nenabízíme, nastavení je na zákazníkovi.'
+        + (P60_GO2 ? ' Levnější varianta je tedee GO2 za 4 990 Kč s DPH, montáž zdarma: taky se ovládá mobilem přes Bluetooth a dodává se bez Bridge, napájí ho 3 vyměnitelné baterie CR123 (podle výrobce vydrží 6 až 8 měsíců).' : ''),
       included: 'Nová zárubeň a práh v dekoru dveří, kování, 5 klíčů s kartou, kukátko, montáž na klíč, odvoz starých dveří a hrubý úklid.'
     },
     extreme54: {
@@ -319,6 +328,7 @@
 
     $('#pqSmartBlock').hidden = !m.smart;
     $('#pqSmartHint').textContent = m.smartHint || '';
+    if (P60_GO2) { var lg = $('#pqSmartBlock legend'); if (lg) lg.textContent = 'Chytrý zámek tedee'; }
     $('#pqSmart').innerHTML = (m.smart || []).map(function (w, i) {
       return radio('tedee', w[0], esc(w[0]) + (w[1] ? ' <em>+ ' + kc(w[1]) + '</em>' : ' <em>0 Kč</em>'), 'pq-chip', ' data-p="' + w[1] + '"' + (i === 0 ? ' checked' : ''));
     }).join('');

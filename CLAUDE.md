@@ -156,6 +156,13 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Formuláře: `MODELS.premium60.smart` + `smartHint` v `poptavka-dvere.js` a `poptavka-dvere-nova.js` (blok `#pqSmartBlock` v poptavka-dvere, objednavka-dvere, poptavka-nova, objednavka-nova, nabidka-vyber), pole `tedee` v datech; „Bez chytrého zámku“ nepřidává řádek. Web: `tedee.html` (cena + odkaz na poptávku), řádek výhod v `dvere-do-bytu.html` a `index.html`.
 - Papírové předlohy `prodejce/objednavka-*.pdf` mají tedee od 15. 12. 2026; ceník prodejce na NAS (`cenik.php`) zatím ne.
 
+## Chytrý zámek tedee GO2 k PREMIUM 60 (na webu samo od 1. 1. 2027)
+- Zdeněk 22. 12. 2026: levnější varianta vedle tedee PRO, **4 990 Kč** s DPH, montáž zdarma (stejně jako PRO), barva stříbrná (podle krabice).
+- Datum a cena na třech místech: `tedee-go2/go2.js` (`GO2_OD`; prvky `[data-go2]` / `[data-go2-pred]` v tedee.html, index.html, dvere-do-bytu.html) a `P60_GO2_OD`, `P60_GO2_CENA` v `poptavka-dvere.js` i `poptavka-dvere-nova.js`. Ukázka před datem: `?go2=ukazka` v adrese.
+- 3D model krabice `tedee-go2/tedee-go2-krabice.glb` (zdroj `tools/tedee-go2-3d/`: `build.py` v Blenderu přes `pip install bpy`, textury z fotek Zdeňka), prohlížeč `model-viewer.min.js` 4.4.0 (npm @google/model-viewer, Apache-2.0) se stahuje až u modelu. Rozměr 150 mm na výšku je odhad, poměry stran jsou spočítané z fotek.
+- Údaje jen z tedee.com a krabice: 3× CR123, 6–8 měsíců, otáčí klíčem ve vložce, vložka musí mít nouzovou funkci (spojku), Bridge zvlášť. Apple Home u GO2 neuvádět (tedee.com si protiřečí).
+- Neřešeno: NAS `lib/tedee-navod.php` by k GO2 poslal návod k PRO; `lib/dodatek.php` a papírové objednávky GO2 neznají.
+
 ## Záloha hotově na prodejně a kopie účetní (od 30. 11. 2026)
 - Případ 96/2026: záloha se zapsala jako „přijatá hotově“ tlačítkem v kartotéce hned po odeslání objednávky (Kučerová), ačkoli zákazník měl teprve zaplatit; formulář objednávky navíc hotovost neuměl (vždy účet + QR).
 - Web: volba `zaloha_platba` (prevod / hotove) v objednavka-nova, objednavka-vice (nabidka.js) a v poptávkách (poptavka-dvere, poptavka-nova; přenáší se odkazem do objednávky). U „hotove“ PDF i e-mail bez účtu a QR: „hotově na prodejně Bezpečné dveře, Obchodní 36, Most“ + `BDPlatba.podminkaHotove()` (platba/platba.js). Volba NEZAPISUJE zálohu jako přijatou.
