@@ -107,8 +107,8 @@
     .td-gal figcaption strong{display:block;color:var(--head);margin-bottom:.15rem}
     @media(max-width:820px){.td-gal{grid-template-columns:1fr}}
     @media(max-width:820px){.so-intro,.so-grid,.so-grid-2,.so-row{grid-template-columns:1fr}}
-    .g2{display:grid;grid-template-columns:1fr 1.05fr;gap:1.8rem;align-items:center;background:#fff;border:2px solid var(--gray-200);border-radius:var(--radius-lg);padding:1.6rem;margin-top:2.6rem}
-    .g2[hidden]{display:none}
+    .g2{display:grid;grid-template-columns:1fr 1.05fr;gap:1.8rem;align-items:center;background:#fff;border:2px solid var(--gray-200);border-radius:var(--radius-lg);padding:1.6rem;margin-top:1rem}
+    .g2[hidden],.td-cta[hidden]{display:none}
     .g2-model{background:radial-gradient(circle at 50% 40%,#fff,#e6efe9);border-radius:var(--radius-lg);overflow:hidden}
     .g2-model model-viewer{display:block;width:100%;height:400px;--poster-color:transparent;background:url(tedee-go2/tedee-go2-krabice.webp?v=1) center/contain no-repeat}
     .g2-model model-viewer:defined{background:none}
@@ -213,15 +213,19 @@
       <div class="so-actions" style="display:flex;gap:.6rem;flex-wrap:wrap"><a class="btn btn-primary" href="poptavka-dvere.html?model=premium60">Poptat PREMIUM 60 se zámkem tedee</a><a class="btn btn-outline" href="dvere-do-bytu.html#premium60">Dveře PREMIUM 60</a></div>
     </div>
 
-    <div id="go2" class="g2" data-go2 hidden>
+    <div id="go2" class="td-cta" data-go2 hidden>
+      <h2>tedee GO2 k dveřím PREMIUM 60 za 4&nbsp;990&nbsp;Kč</h2>
+      <p>Cena s DPH, <strong style="color:#fff">montáž zdarma</strong> spolu s dveřmi. Levnější varianta v barvě <strong style="color:#fff">stříbrné</strong>, zámek přidáte v poptávce nebo objednávce dveří PREMIUM 60.</p>
+      <div class="so-actions" style="display:flex;gap:.6rem;flex-wrap:wrap"><a class="btn btn-primary" href="poptavka-dvere.html?model=premium60">Poptat PREMIUM 60 se zámkem tedee</a><a class="btn btn-outline" href="dvere-do-bytu.html#premium60">Dveře PREMIUM 60</a></div>
+    </div>
+    <div class="g2" data-go2 hidden>
       <div class="g2-model">
         <model-viewer id="go2Model" src="tedee-go2/tedee-go2-krabice.glb?v=1" poster="tedee-go2/tedee-go2-krabice.webp?v=1" alt="3D model krabice chytrého zámku tedee GO2" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="18deg" camera-orbit="-32deg 76deg 0.46m" min-camera-orbit="auto 20deg 0.24m" max-camera-orbit="auto 110deg 0.6m" shadow-intensity="0.9" shadow-softness="0.8" exposure="0.92" interaction-prompt="none"><div slot="progress-bar"></div></model-viewer>
         <p>Krabici otočíte prstem nebo myší.</p>
       </div>
       <div class="g2-text">
         <span class="g2-tag">Levnější varianta</span>
-        <h2>tedee GO2 k dveřím PREMIUM 60 za 4&nbsp;990&nbsp;Kč</h2>
-        <p>Cena s DPH, <strong>montáž zdarma</strong> spolu s dveřmi. Barva stříbrná.</p>
+        <h2>Co umí tedee GO2</h2>
         <p>Máte už dveře PREMIUM 60 doma? Zámek jde <strong>dokoupit i zvlášť za stejnou cenu</strong>, stačí nám <a href="poptavka.html">napsat nebo zavolat</a>.</p>
         <p>👀 Vystavený ho máme <strong>na prodejně</strong>, Obchodní 36, Most.</p>
         <ul>
@@ -230,7 +234,6 @@
           <li><strong>Dodáváme ho s redukcí na náš zámek, který je součástí dveří</strong>, takže se na dveřích nic nemusí měnit. Zvenku odemknete dál i klíčem.</li>
           <li>Stejně jako PRO ho dodáváme bez zařízení tedee Bridge a připojení k internetu nenabízíme.</li>
         </ul>
-        <a class="btn btn-primary" href="poptavka-dvere.html?model=premium60">Poptat PREMIUM 60 se zámkem tedee</a>
         <p class="g2-src">Údaje o zámku jsou od výrobce: <a href="https://tedee.com/product-info/tedee-go2/" target="_blank" rel="noopener">tedee.com</a></p>
       </div>
     </div>

@@ -163,7 +163,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Zdeněk 22. 12. 2026: GO2 dodáváme **s redukcí na náš zámek, který je součástí dveří**, takže se nic nemusí měnit; jde dokoupit i **zvlášť za stejnou cenu**. Vystavený je na prodejně. Blok GO2 je na `tedee.html` pod zeleným blokem tedee PRO.
 - Ostatní údaje jen z tedee.com a krabice: 3× CR123, 6–8 měsíců, Bridge zvlášť. Apple Home u GO2 neuvádět (tedee.com si protiřečí).
 - NAS `lib/tedee-navod.php` je od 22. 12. 2026 obal nad `tedee-navod-zaklad.php`: objednávce s GO2 se návod k PRO neposílá (vlastní návod GO2 zatím není). Úpravy dělat v základu, záloha `/docker/formulare/zaloha-20261222-tedee-go2/`.
-- Neřešeno: `lib/dodatek.php` a papírové objednávky GO2 neznají.
+- Od večera 22. 12. 2026 (Zdeněk: stejný zelený pruh a zapojení jako PRO): GO2 má na `tedee.html` vlastní zelený pruh `.td-cta` a pod ním blok s 3D krabicí; dodatek k objednávce v kartotéce (NAS `lib/dodatek.php`: `DOD_KATALOG`, `DOD_GO2_OD`) nabízí GO2 od 1. 1. 2027; papírová objednávka PREMIUM 60 ho dostane při prvním generování po tomto datu (`GO2` ve skriptu). Při změně ceny upravit i tato místa.
 
 ## Záloha hotově na prodejně a kopie účetní (od 30. 11. 2026)
 - Případ 96/2026: záloha se zapsala jako „přijatá hotově“ tlačítkem v kartotéce hned po odeslání objednávky (Kučerová), ačkoli zákazník měl teprve zaplatit; formulář objednávky navíc hotovost neuměl (vždy účet + QR).

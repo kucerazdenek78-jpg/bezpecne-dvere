@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -64,6 +65,8 @@ def kc(n):
 
 ZARUKA = ('Základní záruka 2 roky; bonus až +12 měsíců za registraci a recenzi v aplikaci Moje dveře (při pravidelné údržbě). '
           'Prodloužení na 5 let 1.500,-Kč / 10 let 3.000,-Kč v aplikaci do 6 měsíců od předání.')
+# tedee GO2 se prodává od 1. 1. 2027 (tedee-go2/go2.js), na papír se dostane při prvním generování po tomto datu
+GO2 = ' &nbsp;–&nbsp; tedee GO2 stříbrná 4.990,-Kč' if date.today() >= date(2027, 1, 1) else ''
 DOPRAVA = 'Doprava v ceně do 40 km / 41–80 km 1.200,-Kč / nad 80 km dle dohody'
 
 # řádky parametrů: (popisek, střed, vpravo); vpravo je u všech modelů stavební část
@@ -78,7 +81,7 @@ MODELY = {
                   ('Kování:', 'klika/koule &nbsp;&nbsp; s překrytím', '<i>Práh nerez s těsněním v dekoru dveří</i>'),
                   ('Rozměr:', '80 &nbsp;&nbsp;&nbsp; 90 (ověříme)', 'tloušťka zárubně &nbsp; 11,5 cm')],
         'vybava': ['Vložka s olivou 5+2 klíče, barva dle kování &nbsp;&nbsp;&nbsp; klíče navíc ……… ks á 400,-Kč',
-                   'Chytrý zámek tedee PRO (montáž zdarma): &nbsp; ne &nbsp;–&nbsp; stříbrná 9.799,-Kč &nbsp;–&nbsp; černá 9.799,-Kč'],
+                   'Chytrý zámek tedee PRO (montáž zdarma): &nbsp; ne &nbsp;–&nbsp; stříbrná 9.799,-Kč &nbsp;–&nbsp; černá 9.799,-Kč' + GO2],
         'zaloha': 'Rezervace: 10.000,-Kč',
     },
     'extreme-54': {
