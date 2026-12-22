@@ -95,6 +95,14 @@
     .td-sec strong{color:#86efac}
     .td-sec a{color:#86efac}
     .td-cta{background:linear-gradient(135deg,#15803d,#123d27);color:#fff;border-radius:var(--radius-lg);padding:2rem;text-align:center;margin-top:2.6rem}
+    .td-cta{position:relative}
+    .td-nahled{display:block;width:180px;height:180px;margin:1.2rem auto 0;border-radius:18px;background:radial-gradient(circle at 50% 40%,#fff,#dfe9e3);overflow:hidden}
+    .td-nahled img{display:block;width:100%;height:100%;object-fit:contain}
+    .td-nahled.vyrez img{padding:18px}
+    /* myš: obrázek zámku vyskočí nad pruhem; na dotyku je vidět pořád pod tlačítky */
+    @media(hover:hover) and (min-width:821px){.td-nahled{position:absolute;right:20px;bottom:calc(100% - 26px);margin:0;border:3px solid #fff;box-shadow:0 12px 34px rgba(0,0,0,.35);opacity:0;transform:translateY(14px) scale(.94);transition:opacity .2s,transform .2s;pointer-events:none;z-index:5}
+    .td-cta:hover .td-nahled,.td-cta:focus-within .td-nahled{opacity:1;transform:none}}
+    @media(prefers-reduced-motion:reduce){.td-nahled{transition:none}}
     .td-cta h2{color:#fff;margin:0 0 .5rem}
     .td-cta p{color:#d5eadd;margin:0 0 1.1rem}
     .td-cta .so-actions{justify-content:center}
@@ -209,14 +217,16 @@
 
     <div class="td-cta">
       <h2>tedee PRO k dveřím PREMIUM 60 za 9 799 Kč</h2>
-      <p>Cena s DPH, <strong style="color:#fff">montáž zdarma</strong> spolu s dveřmi. Vyberte barvu <strong style="color:#fff">stříbrnou</strong> nebo <strong style="color:#fff">černou</strong>, zámek přidáte v poptávce nebo objednávce dveří PREMIUM 60.</p>
+      <p>Cena s DPH, <strong style="color:#fff">montáž zdarma</strong> spolu s dveřmi. Vyberte barvu <strong style="color:#fff">stříbrnou</strong> nebo <strong style="color:#fff">černou</strong>, zámek přidáte v poptávce nebo objednávce dveří PREMIUM 60. <strong style="color:#fff">Z venkovní strany jdou dveře vždy otevřít i klíčem.</strong></p>
       <div class="so-actions" style="display:flex;gap:.6rem;flex-wrap:wrap"><a class="btn btn-primary" href="poptavka-dvere.html?model=premium60">Poptat PREMIUM 60 se zámkem tedee</a><a class="btn btn-outline" href="dvere-do-bytu.html#premium60">Dveře PREMIUM 60</a></div>
+      <span class="td-nahled"><img src="tedee-go2/tedee-pro-zamek.webp?v=1" alt="Chytrý zámek tedee PRO" width="180" height="180" loading="lazy"></span>
     </div>
 
     <div id="go2" class="td-cta" data-go2 hidden>
       <h2>tedee GO2 k dveřím PREMIUM 60 za 4&nbsp;990&nbsp;Kč</h2>
-      <p>Cena s DPH, <strong style="color:#fff">montáž zdarma</strong> spolu s dveřmi. Levnější varianta v barvě <strong style="color:#fff">stříbrné</strong>, zámek přidáte v poptávce nebo objednávce dveří PREMIUM 60.</p>
+      <p>Cena s DPH, <strong style="color:#fff">montáž zdarma</strong> spolu s dveřmi. Levnější varianta v barvě <strong style="color:#fff">stříbrné</strong>, zámek přidáte v poptávce nebo objednávce dveří PREMIUM 60. <strong style="color:#fff">Z venkovní strany jdou dveře vždy otevřít i klíčem.</strong></p>
       <div class="so-actions" style="display:flex;gap:.6rem;flex-wrap:wrap"><a class="btn btn-primary" href="poptavka-dvere.html?model=premium60">Poptat PREMIUM 60 se zámkem tedee</a><a class="btn btn-outline" href="dvere-do-bytu.html#premium60">Dveře PREMIUM 60</a></div>
+      <span class="td-nahled vyrez"><img src="tedee-go2/tedee-go2-zamek.webp?v=1" alt="Chytrý zámek tedee GO2" width="180" height="180" loading="lazy"></span>
     </div>
     <div class="g2" data-go2 hidden>
       <div class="g2-model">
@@ -231,7 +241,7 @@
         <ul>
           <li>Dveře odemknete a zamknete mobilem přes Bluetooth, klíče nasdílíte v aplikaci tedee.</li>
           <li>Napájí ho 3 vyměnitelné baterie CR123, podle výrobce vydrží 6 až 8 měsíců. tedee PRO se místo toho nabíjí přes USB.</li>
-          <li><strong>Dodáváme ho s redukcí na náš zámek, který je součástí dveří</strong>, takže se na dveřích nic nemusí měnit. Zvenku odemknete dál i klíčem.</li>
+          <li><strong>Dodáváme ho s redukcí na náš zámek, který je součástí dveří</strong>, takže se na dveřích nic nemusí měnit. <strong>Z venkovní strany jde zámek vždy otevřít klíčem.</strong></li>
           <li>Stejně jako PRO ho dodáváme bez zařízení tedee Bridge a připojení k internetu nenabízíme.</li>
         </ul>
         <p class="g2-src">Údaje o zámku jsou od výrobce: <a href="https://tedee.com/product-info/tedee-go2/" target="_blank" rel="noopener">tedee.com</a></p>
