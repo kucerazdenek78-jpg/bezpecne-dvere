@@ -285,6 +285,23 @@
   function radio(name, value, html, cls, extra) {
     return '<label class="pq-opt ' + cls + '"><input type="radio" name="' + name + '" value="' + esc(value) + '"' + (extra || '') + '>' + html + '</label>';
   }
+  /* obrázek samotného zámku u voleb tedee: u myši po najetí, na dotyku malý přímo ve volbě (22. 12. 2026) */
+  function zamekNahled(n) {
+    if (!/^tedee/.test(n)) return '';
+    if (!document.getElementById('pqZamekCss')) {
+      var st = document.createElement('style'); st.id = 'pqZamekCss';
+      st.textContent = '.pq-zamek{display:inline-flex;align-items:center;order:-1}.pq-zamek img{width:52px;height:52px;object-fit:contain;display:block}.pq-zamek small{display:none}#pqSmart .pq-opt em{white-space:nowrap}' +
+        '@media not all and (hover:hover) and (pointer:fine){.pq-zamek{flex-direction:column}.pq-zamek.jina::after{content:"foto: stříbrná";font-size:.68rem;font-weight:500;color:#555;white-space:nowrap}}' +
+        '@media (hover:hover) and (pointer:fine){#pqSmart .pq-opt{position:relative;overflow:visible}' +
+        '.pq-zamek{position:absolute;left:50%;bottom:calc(100% + 10px);width:200px;flex-direction:column;gap:.4rem;padding:14px;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.22);opacity:0;visibility:hidden;transform:translate(-50%,8px);transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none;z-index:30}' +
+        '.pq-zamek img{width:160px;height:150px}.pq-zamek small{display:block;text-align:center;line-height:1.35;color:#444}' +
+        '.pq-opt:hover .pq-zamek,.pq-opt:has(input:focus-visible) .pq-zamek{opacity:1;visibility:visible;transform:translate(-50%,0)}}';
+      document.head.appendChild(st);
+    }
+    var go2 = /GO2/.test(n);
+    return '<span class="pq-zamek' + (/černá/.test(n) ? ' jina' : '') + '" aria-hidden="true"><img src="tedee-go2/' + (go2 ? 'tedee-go2-zamek' : 'tedee-pro-zamek') + '.webp?v=1" alt="">' +
+      '<small>' + (/černá/.test(n) ? 'Na obrázku je stříbrná barva. ' : '') + 'Zvenku jde vždy otevřít i klíčem.</small></span>';
+  }
   function plus(p) { return p ? '<em>+ ' + kc(p) + '</em>' : '<em class="free">v ceně</em>'; }
 
   function buildModels() {
@@ -327,10 +344,10 @@
     }).join('');
 
     $('#pqSmartBlock').hidden = !m.smart;
-    $('#pqSmartHint').textContent = m.smartHint || '';
+    $('#pqSmartHint').textContent = m.smartHint ? m.smartHint + ' Z venkovní strany jdou dveře vždy otevřít i klíčem.' : '';
     if (P60_GO2) { var lg = $('#pqSmartBlock legend'); if (lg) lg.textContent = 'Chytrý zámek tedee'; }
     $('#pqSmart').innerHTML = (m.smart || []).map(function (w, i) {
-      return radio('tedee', w[0], esc(w[0]) + (w[1] ? ' <em>+ ' + kc(w[1]) + '</em>' : ' <em>0 Kč</em>'), 'pq-chip', ' data-p="' + w[1] + '"' + (i === 0 ? ' checked' : ''));
+      return radio('tedee', w[0], esc(w[0]) + (w[1] ? ' <em>+ ' + kc(w[1]) + '</em>' : ' <em>0 Kč</em>') + zamekNahled(w[0]), 'pq-chip', ' data-p="' + w[1] + '"' + (i === 0 ? ' checked' : ''));
     }).join('');
 
     var opens = OPENING.slice(); if (OBJ && m.order && m.order.openOut) opens = opens.concat(OPENING_OUT);
