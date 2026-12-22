@@ -59,7 +59,8 @@ ať je všechno aktuální** (pravidlo od Zdenka 11. 10. 2026):
 - **Papírové objednávky** `prodejce/objednavka-*.pdf` jsou od 15. 12. 2026 jen **záloha při výpadku systému** (Zdeněk) a směr je opačný:
   generují se ze systému skriptem `python3 tools/papirove-objednavky/objednavky.py` (LEGAL z `poptavka-pdf-nova.js`, IČO texty z `platba/platba.js`,
   ceny hlídá proti `MODELS` v `poptavka-dvere-nova.js`; odstíny, kování a příplatky jsou ručně v `MODELY` skriptu). Po změně LEGAL, cen, záruky nebo
-  podmínek IČO skript spustit znovu a nová PDF nahrát i do NAS `data/prodejce-soubory` (kartotéka bere PDF odtud). `tools/aktualizace_predloh.py`
+  podmínek IČO skript spustit znovu a na NAS v `prodejce-soubor.php` změnit `PAPIR_REVIZE` (kartotéka si pak nová PDF sama stáhne z webu).
+  LEGAL má od 22. 12. 2026 šest odstavců, poslední (výslovná žádost o montáž) se tiskne tučně přímo nad podpis; bere ho i `nabidka.js` (LG[5]). `tools/aktualizace_predloh.py`
   **bez `--check` nespouštět** (přepisoval by LEGAL v `poptavka-pdf.js` z papíru). V kartotéce jsou papírové objednávky v Nástrojích v oranžové sekci
   „Jen při výpadku systému“ a NAS `prodejce-soubor.php` před otevřením ukáže upozornění s potvrzením (`&vypadek=1`).
 - **Předávací list** `prodejce/predavaci-list.pdf`: web ho vyplňuje přímo z tohoto souboru. Od 12. 12. 2026 (Zdeněk: zákazníci list nečtou a dveře neregistrují)
