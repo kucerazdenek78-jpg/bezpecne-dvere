@@ -1,11 +1,12 @@
 /* Odstoupení od smlouvy (odstoupeni.html): 1. krok údaje, 2. krok „Potvrdit odstoupení od smlouvy“ → NAS odstoupeni-api.php, potvrzení e-mailem.
-   Odkaz může předvyplnit druh a číslo: odstoupeni.html?druh=poukaz|zaruka&c=DP 1/2026 */
+   Odkaz může předvyplnit druh a číslo: odstoupeni.html?druh=poukaz|zaruka|dvere&c=DP 1/2026 */
 (function () {
   'use strict';
   var API = 'https://formulare.dvere.app/odstoupeni-api.php', MAIL = 'chci@bezpecne-dvere.cz';
   var DRUH = {
     poukaz: { nazev: 'Dárkový poukaz', popis: 'Číslo poukazu', napoveda: 'Najdete ho na poukazu a v e-mailu, například DP 1/2026.' },
-    zaruka: { nazev: 'Prodloužení záruky', popis: 'Číslo objednávky dveří', napoveda: 'Najdete ho na předávacím listu a v aplikaci Moje dveře, například 83/2026.' }
+    zaruka: { nazev: 'Prodloužení záruky', popis: 'Číslo objednávky dveří', napoveda: 'Najdete ho na předávacím listu a v aplikaci Moje dveře, například 83/2026.' },
+    dvere: { nazev: 'Objednávka dveří', popis: 'Číslo objednávky dveří', napoveda: 'Najdete ho na objednávce a v e-mailu, například 83/2026.' }
   };
   var $ = function (id) { return document.getElementById(id); };
   var f = $('odForm'), q = new URLSearchParams(location.search), data = null;

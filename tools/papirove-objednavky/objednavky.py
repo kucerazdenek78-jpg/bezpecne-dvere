@@ -152,7 +152,7 @@ def stranka(slug, m, legal, ico):
     akce = f'<span class="a">v AKČNÍ CENĚ: {kc(m["akce"])}</span>' if m['akce'] else '<span class="a">v AKČNÍ CENĚ: ……………….,-Kč</span>'
     tab = ''.join(f'<div>{a}</div><div>{b}</div><div>{c}</div>' for a, b, c in m['param'])
     vyb = ''.join(f'<div>{x}</div>' for x in [DOPRAVA] + m['vybava'] + [ZARUKA, 'Jiná příplatková výbava .......................'])
-    leg = ''.join(f'<p>{E(p)}</p>' for p in legal)
+    leg = ''.join(f'<p>{E(p)}</p>' if not p.startswith('Výslovná žádost') else f'<p><b>{E(p)}</b></p>' for p in legal)
     return f'''<section class="str">
 <div class="hl"><img src="{logo}" alt=""><div class="z">Zhotovitel: Zdeněk Kučera, Zd. Štěpánka 2764/1, Most. IČO: 64682676, DIČ: CZ7801242768,<br>bankovní spojení: RB Teplice, číslo účtu: 1821576001/5500<br>Vzorkovna: KK SYSTEM, Obchodní 36, Most, <a>www.kksystem.cz</a></div></div>
 <h1>Objednávka <b>protipožárních</b> bezpečnostních dveří <b>{m["nazev"]}</b> č. &nbsp;&nbsp;&nbsp; ……./2026</h1>
@@ -183,8 +183,8 @@ def stranka(slug, m, legal, ico):
 def main():
     kontrola_cen()
     legal, ico = js_legal(), js_platba()
-    if len(legal) != 5 or 'čl. 5.6 a 5.7' not in legal[2]:
-        sys.exit('LEGAL v poptavka-pdf-nova.js nemá očekávanou podobu (5 odstavců, doložka čl. 5.6 a 5.7) – zkontroluj ručně.')
+    if len(legal) != 6 or not legal[5].startswith('Výslovná žádost') or 'čl. 5.6 a 5.7' not in legal[2]:
+        sys.exit('LEGAL v poptavka-pdf-nova.js nemá očekávanou podobu (6 odstavců, poslední žádost o montáž, doložka čl. 5.6 a 5.7) – zkontroluj ručně.')
     with tempfile.TemporaryDirectory() as tmp:
         for slug, m in MODELY.items():
             h = Path(tmp) / f'{slug}.html'

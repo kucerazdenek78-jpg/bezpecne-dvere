@@ -859,6 +859,7 @@
         if (LG[2]) legal.push(LG[2]);
         if (LG[3]) legal.push(LG[3]);
         if (LG[4]) { var gd = LG[4].indexOf('Osobní údaje objednatele'), gz = LG[4].indexOf(' číslo občanského průkazu'); legal.push(cutTo(LG[4], ' Objednatel bere na vědomí, že čistý průchod') + (gd >= 0 ? ' ' + LG[4].slice(gd, gz > gd ? gz : undefined).replace(/;\s*$/, '.') : '')); }
+        if (LG[5]) legal.push(LG[5]);   /* výslovná žádost o montáž, přímo nad podpisem */
         var hotZ = !!(window.BDPlatba && window.BDPlatba.hotove && window.BDPlatba.hotove(d));
         var pi = window.BDPlatba && d.zaloha > 0 && !hotZ ? window.BDPlatba.info(d.obj_cislo, d.zaloha) : null;
         /* QR platba zálohy přímo v PDF objednávky (17. 11. 2026 – dřív byl QR jen na stránce a v e-mailu odkaz; objednávka jedněch dveří ho v PDF měla) */
@@ -876,7 +877,7 @@
         if (d.zahrnuje) { section('Co cena zahrnuje'); para(d.zahrnuje, 9.2, [15, 42, 28], 4.2); }
         if (d.termin_text) para('Termín dodání / montáže: ' + d.termin_text, 9.2, [15, 42, 28], 4.2);
         section('Smluvní ujednání');
-        legal.forEach(function (par) { font('normal', 7.2, [40, 60, 50]); doc.splitTextToSize(par, CW).forEach(function (line) { ensure(3.2); doc.text(line, M, y); y += 3.0; }); y += 1.3; });
+        legal.forEach(function (par) { font(/^Výslovná žádost/.test(par) ? 'bold' : 'normal', 7.2, [40, 60, 50]); doc.splitTextToSize(par, CW).forEach(function (line) { ensure(3.2); doc.text(line, M, y); y += 3.0; }); y += 1.3; });
         ensure(30); y += 3;
         font('normal', 9, MUTED); doc.text('Dne ' + dt(d.obj_datum || d.odeslano), M, y); y += 12;
         doc.setDrawColor(120, 140, 130); doc.setLineWidth(0.3);
