@@ -765,3 +765,28 @@ a.stock-tag.warr{background:#fff;color:#15803d;border:2px solid #15803d;box-shad
 .md-bonus::before{content:"";flex:none;width:1.05rem;height:1.05rem;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%231f6b43%22 stroke-width=%221.7%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%226%22 y=%222%22 width=%2212%22 height=%2220%22 rx=%222.5%22/%3E%3Crect x=%229%22 y=%226%22 width=%226%22 height=%2211%22 rx=%220.8%22/%3E%3Ccircle cx=%2213.6%22 cy=%2211.8%22 r=%220.5%22 fill=%22%231f6b43%22/%3E%3Cpath d=%22M10.5 20h3%22/%3E%3C/svg%3E") center/contain no-repeat}
 .md-bonus:hover{border-color:var(--navy-mid)}
 .md-bonus small{font-weight:500;color:var(--text-muted)}
+
+/* ─── MENU S POLOŽKOU „CHYTRÉ ZÁMKY“ (23. 12. 2026): 8 položek se musí vejít mezi logo a tlačítko ─── */
+.nav-kr { display: none; }
+@media (min-width: 1101px) { .nav-link { padding: .6rem .55rem; font-size: 1rem; } }
+@media (min-width: 1000px) and (max-width: 1240px) { .nav-menu { gap: 0; } .nav-link { padding: .55rem .42rem; font-size: .9rem; } }
+@media (min-width: 860px) and (max-width: 999px) { .nav-link { padding: .5rem .24rem; font-size: .77rem; } }
+@media (min-width: 720px) and (max-width: 859px) {
+  .nav-dl { display: none; } .nav-kr { display: inline; }
+  .nav-link { padding: .4rem .18rem; font-size: .74rem; }
+  .nav-logo-img { height: 54px; }
+}
+
+/* chytré zámky na úvodní straně */
+.zamky-uvod { max-width: 680px; color: var(--text-muted); margin: 0 auto 1.6rem; text-align: center; }
+.zamky-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 1.25rem; }
+.zamek { display: grid; grid-template-columns: 170px 1fr; gap: 1.3rem; align-items: center; background: var(--white); border: 2px solid var(--gray-200); border-radius: var(--radius-lg); padding: 1.2rem; width: 100%; max-width: 640px; margin: 0 auto; }
+.zamek[hidden] { display: none; }
+.zamek-img { display: block; border-radius: 14px; overflow: hidden; background: #eef3f0; }
+.zamek-img img { display: block; width: 100%; height: 170px; object-fit: contain; }
+.zamek-img.vyrez img { padding: 16px; }
+.zamek h3 { color: var(--head); margin: 0 0 .35rem; font-size: 1.3rem; }
+.zamek p { margin: 0 0 1rem; font-size: .95rem; color: var(--text-muted); }
+.zamek-btn { display: flex; gap: .6rem; flex-wrap: wrap; }
+.zamek-btn .btn { padding: .65rem 1.1rem; font-size: .9rem; white-space: nowrap; }
+@media (max-width: 480px) { .zamek { grid-template-columns: 104px 1fr; gap: .9rem; padding: .9rem; } .zamek-img img { height: 110px; } .zamek-img.vyrez img { padding: 8px; } .zamek-btn .btn { flex: 1 1 100%; justify-content: center; text-align: center; } }

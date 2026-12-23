@@ -9,6 +9,9 @@
   if (dnes < GO2_OD && !/[?&]go2=ukazka(&|$)/.test(location.search)) return;
   document.querySelectorAll('[data-go2]').forEach(function (e) { e.hidden = false; });
   document.querySelectorAll('[data-go2-pred]').forEach(function (e) { e.hidden = true; });
+  if (dnes < GO2_OD) document.querySelectorAll('a[href^="tedee.html"]').forEach(function (a) {   // ukázka: zůstat v ukázce i po kliknutí
+    var h = a.getAttribute('href').split('#'); a.setAttribute('href', h[0] + (h[0].indexOf('?') < 0 ? '?' : '&') + 'go2=ukazka' + (h[1] ? '#' + h[1] : ''));
+  });
   var box = document.getElementById('go2Model');
   if (!box) return;
   function nacti() {

@@ -16,7 +16,7 @@ else:
     sys.path.insert(0, os.path.join(BASE, "tools", "novinky"))
     from clanky import ARTICLES  # noqa: E402
 
-STYLE_V = "20261025e"
+STYLE_V = "20261223a"
 
 NAV = '''<nav class="navbar" id="navbar">
   <div class="container">
@@ -28,6 +28,7 @@ NAV = '''<nav class="navbar" id="navbar">
         <li class="nav-item"><a href="{root}dvere-do-bytu.html" class="nav-link">Do bytu</a></li>
         <li class="nav-item"><a href="{root}dvere-do-domu.html" class="nav-link">Do domu</a></li>
         <li class="nav-item"><a href="{root}dvere-do-interieru.html" class="nav-link">Do interiéru</a></li>
+        <li class="nav-item"><a href="{root}tedee.html" class="nav-link"><span class="nav-dl">Chytré zámky</span><span class="nav-kr">Zámky</span></a></li>
         <li class="nav-item"><a href="{root}servis.html" class="nav-link">Servis</a></li>
         <li class="nav-item"><a href="{root}dokumenty.html" class="nav-link">Dokumenty</a></li>
         <li class="nav-item"><a href="{root}poptavka.html" class="nav-link">Kontakt</a></li>
@@ -70,6 +71,7 @@ FOOTER = '''<footer>
         <h5>Kontakt</h5>
         <div class="footer-links">
           <a href="{root}poptavka.html">Poptávka</a>
+          <a href="{root}tedee.html">Chytré zámky</a>
           <a href="{root}darkovy-poukaz.html">🎁 Dárkový poukaz</a>
           <a href="tel:+420725559235">+420 725 559 235</a>
           <a href="{root}poptavka.html">Obchodní 36, Most</a>
