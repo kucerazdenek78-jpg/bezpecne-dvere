@@ -41,8 +41,8 @@
     }
   };
   function motiv(m) { return MOTIVY[m] || MOTIVY.darkovy; }
-  /* do Vánoc (1. 10. – 26. 12.) je předvolený vánoční motiv, jinak dárkový */
-  function vychoziMotiv(d) { d = d || new Date(); var md = (d.getMonth() + 1) * 100 + d.getDate(); return md >= 1001 && md <= 1226 ? 'vanoce' : 'darkovy'; }
+  /* vánoční motiv se od 25. 12. 2026 nenabízí (Zdeněk); v MOTIVY zůstává kvůli PDF už prodaných poukazů */
+  function vychoziMotiv() { return 'darkovy'; }
   function podil(hodnota) { var f = (Number(hodnota) || 0) / VZOR_CENA; return f >= 1 ? 1 : Math.max(0.1, Math.min(0.95, f)); }
   function kc(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Kč'; }
   function datum(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? (+m[3]) + '. ' + (+m[2]) + '. ' + m[1] : (s || ''); }

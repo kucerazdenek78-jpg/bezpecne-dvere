@@ -8,8 +8,8 @@
   var cv = $('#pvCanvas'), own = $('#pvOwn'), ownBox = $('.pv-ownbox'), err = $('#pvErr'), btn = $('#pvSubmit');
   var q = new URLSearchParams(location.search), foto = null, fotoBox = $('.pv-fotobox'), fotoIn = $('#pvFoto');
 
-  // výchozí motiv: do Vánoc vánoční, jinak dárkový; ?motiv= / ?hodnota= z reklamy nebo odkazu
-  var mot = q.get('motiv'); if (!Poukaz.MOTIVY[mot]) mot = Poukaz.vychoziMotiv();
+  // výchozí motiv dárkový; ?motiv= / ?hodnota= z reklamy nebo odkazu (motiv, který stránka nenabízí, např. starý ?motiv=vanoce → dárkový)
+  var mot = q.get('motiv'); if (!Poukaz.MOTIVY[mot] || !form.querySelector('input[name=motiv][value=' + mot + ']')) mot = Poukaz.vychoziMotiv();
   form.querySelector('input[name=motiv][value=' + mot + ']').checked = true;
   var hq = parseInt(q.get('hodnota'), 10);
   if (hq) { var r0 = form.querySelector('input[name=hodnota_v][value="' + hq + '"]'); if (r0) r0.checked = true; else { form.querySelector('input[name=hodnota_v][value=vlastni]').checked = true; own.value = hq; } }
