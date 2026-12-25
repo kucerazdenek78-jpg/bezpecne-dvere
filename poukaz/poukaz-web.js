@@ -72,7 +72,7 @@
     if (form.vyzvednout.checked) fd.append('vyzvednout', '1');
     fd.append('souhlas', '1');
     btn.disabled = true; btn.textContent = 'Odesílám…';
-    fetch(API, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
+    (window.BDOvereni ? BDOvereni.fetch : fetch)(API, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (j) {
         if (!j || !j.ok) throw new Error((j && j.chyba) || 'Objednávku se nepodařilo odeslat. Zkuste to prosím znovu nebo zavolejte +420 725 559 235.');

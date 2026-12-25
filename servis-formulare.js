@@ -161,7 +161,7 @@
       if (window.bdTrack) window.bdTrack('Lead', { content_name: 'Servis dveří' });
       return '<span style="display:flex;align-items:center;gap:.9rem"><img src="userFiles/maskot/buldok-servis.webp" width="398" height="480" alt="" style="width:auto;height:84px;flex:none"><span>' + '<strong>Děkujeme, požadavek byl odeslán.</strong> Číslo: <strong>' + esc(cislo) + '</strong>. ' + (kde ? kde + ' ' : '') + 'Ozveme se Vám do 48 hodin (neplatí o svátky a víkendy).</span></span>';
     };
-    return fetch(API, { method: 'POST', headers: { 'Accept': 'application/json' }, body: body, signal: ctl ? ctl.signal : undefined })
+    return (window.BDOvereni ? BDOvereni.fetch : fetch)(API, { method: 'POST', headers: { 'Accept': 'application/json' }, body: body, signal: ctl ? ctl.signal : undefined })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }, function () { return { s: r.status, j: null }; }); }, function () { return { s: 0, j: null }; })
       .then(function (x) {
         if (t) clearTimeout(t);

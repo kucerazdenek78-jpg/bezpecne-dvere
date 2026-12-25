@@ -19,7 +19,7 @@
     (o.files || []).forEach(function (f) { fd.append(f.name, f.blob, f.file); });
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, 90000) : null;
-    return fetch(ENDPOINT, { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd, signal: ctl ? ctl.signal : undefined })
+    return (w.BDOvereni ? w.BDOvereni.fetch : fetch)(ENDPOINT, { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd, signal: ctl ? ctl.signal : undefined })
       .then(function (r) {
         return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }, function () { return { ok: false, status: r.status, j: null }; });
       })
@@ -55,7 +55,7 @@
     var fd = new FormData(); fd.append('akce', akce);
     Object.keys(data || {}).forEach(function (k) { fd.append(k, data[k]); });
     (files || []).forEach(function (f) { fd.append(f.name, f.blob, f.file); });
-    return fetch(BASE + 'aplikace-api.php', { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd })
+    return (w.BDOvereni && akce === 'sparovat' ? w.BDOvereni.fetch : fetch)(BASE + 'aplikace-api.php', { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd })
       .then(function (r) {
         return r.json().catch(function () { return null; }).then(function (j) {
           if (!j) { var e0 = new Error('nedostupne'); e0.code = r.status === 404 ? 'nedostupne' : 'chyba'; throw e0; } // API ještě není nasazené

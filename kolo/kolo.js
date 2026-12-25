@@ -75,7 +75,7 @@
     fd.append('souhlas_text', $('txSouhlas').textContent.trim()); if (el.novinky.checked) fd.append('novinky_text', $('txNovinky').textContent.trim());
     if (klic) fd.append('klic', klic);
     go.disabled = true; go.textContent = 'Točí se…';
-    fetch(API, { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (j) {
+    (window.BDOvereni ? BDOvereni.fetch : fetch)(API, { method: 'POST', body: fd }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) { er.textContent = j.chyba || 'Něco se nepovedlo, zkus to prosím znovu.'; go.disabled = false; go.textContent = 'ZATOČIT KOLEM'; return; }
       hotovo = true;
       if (j.uz) {

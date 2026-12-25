@@ -44,7 +44,7 @@
     var b = this, fd = new FormData(), puvodni = b.textContent;
     Object.keys(data).forEach(function (k) { fd.append(k, data[k]); }); fd.append('_honey', f._honey.value);
     b.disabled = $('odZpet').disabled = true; b.textContent = 'Odesílám…'; chyba('odChyba2', '');
-    fetch(API, { method: 'POST', headers: { Accept: 'application/json' }, body: fd })
+    (window.BDOvereni ? BDOvereni.fetch : fetch)(API, { method: 'POST', headers: { Accept: 'application/json' }, body: fd })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j.ok) { chyba('odChyba2', j.chyba || 'Odeslání se nepodařilo.', true); return; }

@@ -110,7 +110,7 @@
 
   /* ── chat ── */
   function post(obj) {
-    return fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).then(function (r) { return r.json(); });
+    return (window.BDOvereni && obj.akce === 'start' ? BDOvereni.fetch : fetch)(URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).then(function (r) { return r.json(); });
   }
   function bubble(role, text) {
     var l = $('#pwList', box); var d = document.createElement('div'); d.className = 'pw-m ' + role; d.textContent = text;
