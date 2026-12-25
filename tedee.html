@@ -127,15 +127,19 @@
     .g2{display:grid;grid-template-columns:1fr 1.05fr;gap:1.8rem;align-items:center;background:#fff;border:2px solid var(--gray-200);border-radius:var(--radius-lg);padding:1.6rem;margin-top:1rem}
     .g2[hidden],.td-vyber .td-cta[hidden]{display:none}
     .g2-model{background:radial-gradient(circle at 50% 40%,#fff,#e6efe9);border-radius:var(--radius-lg);overflow:hidden}
-    .g2-model model-viewer{display:block;width:100%;height:400px;--poster-color:transparent;background:url(tedee-go2/tedee-go2-krabice.webp?v=1) center/contain no-repeat}
-    .g2-model model-viewer:defined{background:none}
+    .g2-3d{position:relative;height:400px;overflow:hidden}
+    .g2-3d img{display:block;width:100%;height:100%;object-fit:contain}
+    .g2-3d model-viewer{position:absolute;inset:0;width:100%;height:100%;opacity:0;--poster-color:transparent}
+    .g2-3d.hotovo model-viewer{opacity:1}.g2-3d.hotovo img{visibility:hidden}
+    .g2-3d .btn{position:absolute;left:50%;bottom:.6rem;transform:translateX(-50%);background:#fff;white-space:nowrap}
+    .g2-3d .btn[hidden]{display:none}
     .g2-model p{margin:0;padding:.5rem;text-align:center;font-size:.85rem;color:var(--gray-600)}
     .g2-tag{display:inline-block;background:#e8f5ee;color:#15803d;font-weight:800;font-size:.8rem;padding:.3rem .8rem;border-radius:99px}
     .g2-text h2{color:var(--head);font-size:1.4rem;margin:.6rem 0 .5rem}
     .g2-text ul{padding-left:1.1rem;margin:.7rem 0 1.1rem;display:flex;flex-direction:column;gap:.45rem;font-size:.94rem}
     .g2-text li{list-style:disc}
     .g2-src{font-size:.8rem;color:var(--gray-600);margin:.8rem 0 0}
-    @media(max-width:820px){.g2{grid-template-columns:1fr;padding:1rem}.g2-model model-viewer{height:340px}}
+    @media(max-width:820px){.g2{grid-template-columns:1fr;padding:1rem}.g2-3d{height:340px}}
   </style>
 <link rel="stylesheet" href="motivy.css?v=2">
 <script src="motivy.js?v=5"></script>
@@ -244,8 +248,11 @@
 
     <div class="g2" data-go2 hidden>
       <div class="g2-model">
-        <model-viewer id="go2Model" src="tedee-go2/tedee-go2-krabice.glb?v=1" poster="tedee-go2/tedee-go2-krabice.webp?v=1" alt="3D model krabice chytrého zámku tedee GO2" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="18deg" camera-orbit="-32deg 76deg 0.46m" min-camera-orbit="auto 20deg 0.24m" max-camera-orbit="auto 110deg 0.6m" shadow-intensity="0.9" shadow-softness="0.8" exposure="0.92" interaction-prompt="none"><div slot="progress-bar"></div></model-viewer>
-        <p>Krabici otočíte prstem nebo myší.</p>
+        <div id="go2Model" class="g2-3d">
+          <img src="tedee-go2/tedee-go2-krabice.webp?v=1" alt="Krabice chytrého zámku tedee GO2" width="900" height="900">
+          <button type="button" class="btn btn-outline" hidden>Otočit krabici ve 3D</button>
+        </div>
+        <p id="go2Popis" aria-live="polite"></p>
       </div>
       <div class="g2-text">
         <span class="g2-tag">Levnější varianta</span>
@@ -385,7 +392,7 @@
 <script src="form-submit.js?v=20261117c"></script>
 <script src="cookies.js?v=5" defer></script>
 <script src="moje-dvere-stitek.js?v=20261025c" defer></script>
-<script src="tedee-go2/go2.js?v=20261223a"></script>
+<script src="tedee-go2/go2.js?v=20261225a"></script>
 <script>
 /* předvolba zámku ve formuláři: tlačítka [data-zamek] a odkaz ?zamek=pro|go2 z úvodní strany */
 (function () {
