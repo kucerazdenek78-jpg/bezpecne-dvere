@@ -7,7 +7,7 @@
   var MODELY = {
     premium60: { nazev: 'PREMIUM 60', dekory: [
       { nazev: 'Světlé wenge', foto: F + 'premium-60-hero.webp', vzorek: B + 'premium60/kolecko-svetla-wenge.webp', stav: SKLADEM },
-      { nazev: 'Černá perleť', foto: F + 'premium-60-cerna-perlet.webp', vzorek: B + 'premium60/kolecko-cerna-perlet.webp', stav: SKLADEM }
+      { nazev: 'Černá perleť', foto: F + 'premium-60-cerna-perlet.webp?v=2', vzorek: B + 'premium60/kolecko-cerna-perlet.webp', stav: SKLADEM }
     ] },
     extreme54: { nazev: 'EXTREME 54', dekory: [
       { nazev: 'Ořech naturální', foto: F + 'extreme-54-hero.webp', vzorek: B + 'extreme50/extreme-rc3-orech-naturalny.png.tn.jpg', stav: SKLADEM },
