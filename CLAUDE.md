@@ -223,6 +223,8 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Nový veřejný formulář: odesílat přes `BDForm.send` nebo `BDOvereni.fetch`, v PHP nechat skryté políčko `_honey` a limit na IP a přidat ho do `ov_hlidane`.
 - Po změně `overeni.js` zvýšit `?v=` ve všech HTML a v `aplikace/sw.js` (i `VERZE`).
 
-## EXTREME 54: jedny dveře na fotce + přepínač dekoru (od 25. 12. 2026)
-- Zdeněk: na úvodu a na `dvere-do-bytu.html` jedny dveře jako u PREMIUM 60, ne tři v jednom obrázku. Výchozí ořech naturální (skladem), pod fotkou přepínač na antracit (na objednávku, cca 6–8 týdnů).
-- Kód a texty dostupnosti: `e54-dekor.js` (pole `DEKORY`); fotky `userFiles/dvere/extreme-54-hero.webp` a `extreme-54-antracit.webp` jsou výřezy z `extreme-54.png` na plátně 350×813. Při změně skladovosti upravit i `dvere-do-bytu.html` a `MODELS` v `poptavka-dvere.js`.
+## Přepínač dekoru pod fotkou dveří: PREMIUM 60 a EXTREME 54 (od 25. 12. 2026)
+- Zdeněk: EXTREME 54 na úvodu a na `dvere-do-bytu.html` jedny dveře jako u PREMIUM 60, ne tři v jednom obrázku; pod fotkou přepínač dekoru, stejně i u PREMIUM 60 („třeba tu černou“). MAGNUM 56 upravovat nechce.
+- Kód a texty dostupnosti: `dvere-dekor.js` (`MODELY`). PREMIUM 60: světlé wenge / černá perleť (obojí skladem). EXTREME 54: ořech naturální (skladem) / antracit (na objednávku, cca 6–8 týdnů). Při změně skladovosti upravit i `dvere-do-bytu.html` a `MODELS` v `poptavka-dvere.js`.
+- EXTREME 54: `extreme-54-hero.webp` a `extreme-54-antracit.webp` (v `userFiles/dvere/`) jsou výřezy z `extreme-54.png` na plátně 350×813.
+- PREMIUM 60 černá: `premium-60-cerna-perlet.webp` je **přebarvená** úvodní fotka (světlé wenge) podle vzorku výrobce, `python3 tools/premium60/cerna_hero.py`; hranaté kování INOX je z původní fotky. Až bude velká skutečná fotka černých, vyměnit.

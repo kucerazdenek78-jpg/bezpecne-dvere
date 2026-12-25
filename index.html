@@ -174,7 +174,8 @@
 
     @media (max-width:900px) {
       .premium-hero-grid { grid-template-columns:1fr; }
-      .premium-img-wrap  { max-width:420px; margin:0 auto; order:-1; }
+      .premium-img-wrap  { max-width:420px; margin:0 auto; }
+      .dvere-foto { order:-1; }
       .extreme-grid      { grid-template-columns:1fr; }
       .secondary-grid    { grid-template-columns:1fr; }
       .servis-addon-grid { grid-template-columns:repeat(2,1fr); }
@@ -398,10 +399,13 @@
         </div>
       </div>
 
+      <div class="dvere-foto">
       <div class="premium-img-wrap" data-md-stitek="kontejner">
         <span class="corner-pill">⭐ TOP dveře</span>
-        <img src="userFiles/dvere/premium-60-hero.webp" width="580" height="1190" alt="PREMIUM 60 bezpečnostní dveře RC3 EI60">
+        <img src="userFiles/dvere/premium-60-hero.webp" data-dekor-foto width="580" height="1190" alt="Bezpečnostní dveře PREMIUM 60 v dekoru světlé wenge">
         <div class="discount-badge">🏷️ AKCE SLEVA</div>
+      </div>
+      <div data-dekor="premium60"></div>
       </div>
 
     </div>
@@ -451,8 +455,8 @@
 
       <div>
         <div class="extreme-img-wrap" data-md-stitek="kontejner"><span class="corner-pill cv" style="left:-1.2rem;white-space:nowrap">🏆 Nejlepší poměr cena/výkon</span>
-        <img src="userFiles/dvere/extreme-54-hero.webp" data-e54-foto width="350" height="813" alt="Bezpečnostní dveře EXTREME 54 v dekoru ořech naturální" class="extreme-img"></div>
-        <div data-e54-dekor></div>
+        <img src="userFiles/dvere/extreme-54-hero.webp" data-dekor-foto width="350" height="813" alt="Bezpečnostní dveře EXTREME 54 v dekoru ořech naturální" class="extreme-img"></div>
+        <div data-dekor="extreme54"></div>
       </div>
 
       <div>
@@ -1008,6 +1012,6 @@
 <script src="moje-dvere-stitek.js?v=20261025c"></script>
 <script src="akce/svatky-oznameni.js?v=20261217b" defer></script>
 <script src="tedee-go2/go2.js?v=20261225b"></script>
-<script src="e54-dekor.js?v=20261225a" defer></script>
+<script src="dvere-dekor.js?v=20261225b" defer></script>
 </body>
 </html>
