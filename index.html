@@ -139,7 +139,8 @@
     .price-col .pname { font-size:0.9rem; font-weight:600; color:var(--head); }
     .price-col .pdesc { font-size:0.76rem; color:var(--gray-400); }
     .price-divider { width:1px; background:var(--gray-200); align-self:stretch; }
-    .extreme-img { width:100%; height:auto; display:block; filter:drop-shadow(0 12px 24px rgba(18,61,39,.18)); }
+    .extreme-img-wrap { position:relative; display:flex; justify-content:center; width:fit-content; max-width:100%; margin:0 auto; }
+    .extreme-img { width:auto; max-width:100%; height:auto; max-height:min(680px,82vh); display:block; filter:drop-shadow(0 30px 30px rgba(60,40,20,.28)) drop-shadow(0 4px 6px rgba(60,40,20,.18)); }
 
     /* ── SECONDARY PRODUCTS ── */
     .secondary-products { padding:4rem 0; background:var(--bg); }
@@ -175,7 +176,6 @@
       .premium-hero-grid { grid-template-columns:1fr; }
       .premium-img-wrap  { max-width:420px; margin:0 auto; order:-1; }
       .extreme-grid      { grid-template-columns:1fr; }
-      .extreme-img       { max-width:420px; margin:0 auto; }
       .secondary-grid    { grid-template-columns:1fr; }
       .servis-addon-grid { grid-template-columns:repeat(2,1fr); }
     }
@@ -247,7 +247,7 @@
 
   <!-- Slide 1 – PREMIUM 60 hvězda -->
   <div class="slide active">
-    <div class="slide-bg slide-video" data-yt="SJvn6uLK0WQ" data-start="5" data-end="32" data-poster="userFiles/slider/slide-premium.png"></div>
+    <div class="slide-bg slide-video" data-yt="SJvn6uLK0WQ" data-start="5" data-end="32" data-poster="userFiles/slider/slide-premium.webp"></div>
     <div class="slide-overlay"></div>
     <div class="slide-content">
       <div class="badge">⭐ TOP dveře</div>
@@ -450,8 +450,8 @@
     <div class="extreme-grid">
 
       <div>
-        <div style="position:relative;"><span class="corner-pill cv">🏆 Nejlepší poměr cena/výkon</span>
-        <img src="extreme-54.png" alt="Bezpečnostní dveře EXTREME 54 – dub, antracit, ořech" class="extreme-img" data-md-stitek></div>
+        <div class="extreme-img-wrap" data-md-stitek="kontejner"><span class="corner-pill cv" style="left:-1.2rem;white-space:nowrap">🏆 Nejlepší poměr cena/výkon</span>
+        <img src="userFiles/dvere/extreme-54-hero.webp" width="350" height="813" alt="Bezpečnostní dveře EXTREME 54 v dekoru ořech naturální" class="extreme-img"></div>
       </div>
 
       <div>
@@ -504,7 +504,7 @@
     <div class="secondary-grid">
 
       <div class="secondary-card">
-        <img src="userFiles/barva-dveri/magnum56/magnum-3-uvod.jpg" alt="MAGNUM 56">
+        <img src="userFiles/barva-dveri/magnum56/magnum-3-uvod.webp" alt="MAGNUM 56">
         <div class="sc-body">
           <div class="product-class">Bytové dveře</div>
           <h4>MAGNUM 56 · RC3</h4>
