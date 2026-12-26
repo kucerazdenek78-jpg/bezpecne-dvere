@@ -117,7 +117,7 @@
     }
 
     /* ── EXTREME SECTION ── */
-    .extreme-section { background:var(--white); padding:4rem 0; border-bottom:1px solid var(--gray-200); }
+    .extreme-section { background:var(--white); padding:7rem 0 4rem; border-bottom:1px solid var(--gray-200); }
     .extreme-grid { display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:center; }
     .extreme-tag {
       display:inline-flex; align-items:center; gap:0.5rem;
@@ -140,7 +140,7 @@
     .price-col .pdesc { font-size:0.76rem; color:var(--gray-400); }
     .price-divider { width:1px; background:var(--gray-200); align-self:stretch; }
     .extreme-img-wrap { position:relative; display:flex; justify-content:center; width:fit-content; max-width:100%; margin:0 auto; }
-    .extreme-img { width:auto; max-width:100%; height:auto; max-height:min(680px,82vh); display:block; filter:drop-shadow(0 30px 30px rgba(60,40,20,.28)) drop-shadow(0 4px 6px rgba(60,40,20,.18)); }
+    .extreme-img { width:auto; max-width:100%; height:auto; max-height:min(680px,82vh); display:block; transform-origin:50% 100%; will-change:transform; filter:drop-shadow(0 30px 30px rgba(60,40,20,.28)) drop-shadow(0 4px 6px rgba(60,40,20,.18)); }
 
     /* ── SECONDARY PRODUCTS ── */
     .secondary-products { padding:4rem 0; background:var(--bg); }
@@ -996,14 +996,15 @@
 <!-- VITEJ-ANTRE:end -->
 <script src="servisni-knizka.js?v=20261025c"></script>
 <script>
-/* PREMIUM 60 na úvodu: při posunu stránky se dveře plynule zvětšují (vypnuto při „omezit pohyb“) */
+/* PREMIUM 60 a EXTREME 54 na úvodu: při posunu stránky se dveře plynule zvětšují (vypnuto při „omezit pohyb“) */
 (function(){
-  var img=document.querySelector('.premium-img-wrap img'); if(!img) return;
+  var imgs=document.querySelectorAll('.premium-img-wrap img[data-dekor-foto], .extreme-img-wrap img[data-dekor-foto]'); if(!imgs.length) return;
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var wrap=img.parentNode, raf=0;
-  function upd(){ raf=0; var r=wrap.getBoundingClientRect(), vh=window.innerHeight||800;
-    var p=Math.max(0,Math.min(1,(vh*0.95-r.top)/(vh*0.8)));
-    img.style.transform=p?'scale('+(1+0.14*p).toFixed(3)+')':''; }
+  var raf=0;
+  function upd(){ raf=0; var vh=window.innerHeight||800;
+    for(var i=0;i<imgs.length;i++){ var r=imgs[i].parentNode.getBoundingClientRect();
+      var p=Math.max(0,Math.min(1,(vh*0.95-r.top)/(vh*0.8)));
+      imgs[i].style.transform=p?'scale('+(1+0.14*p).toFixed(3)+')':''; } }
   function on(){ if(!raf) raf=requestAnimationFrame(upd); }
   window.addEventListener('scroll',on,{passive:true}); window.addEventListener('resize',on); upd();
 })();
