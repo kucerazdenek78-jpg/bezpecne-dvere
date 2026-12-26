@@ -1,9 +1,9 @@
 /* Pruh „Dárkový poukaz“ na úvodní stránce (vloží se před sekci PREMIUM 60, hned pod pruh Skladem).
    ZAPNUTO = false → pro návštěvníky skryto; náhled ?poukaz=1 (uloží se v tomto prohlížeči), vypnutí náhledu ?poukaz=0.
-   Vánoční podoba je od 25. 12. 2026 vypnutá (Zdeněk), pruh je celý rok dárkový. */
+   Vánoční podoba je od 25. 12. 2026 vypnutá, od 26. 12. 2026 není na úvodu ani dárkový pruh (Zdeněk) – skript se v index.html nenačítá. */
 (function () {
   'use strict';
-  var ZAPNUTO = true;
+  var ZAPNUTO = false;
   var KEY = 'bd-poukaz-nahled';
   try { var q = /[?&]poukaz=([01])/.exec(location.search); if (q) { if (q[1] === '1') localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } } catch (e) {}
   var nahled = false; try { nahled = localStorage.getItem(KEY) === '1'; } catch (e) {}

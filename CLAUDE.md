@@ -87,7 +87,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 
 ## Dárkové poukazy (od 29. 10. 2026)
 - Web: `darkovy-poukaz.html` (objednávka; od 30. 10. 2026 veřejná – v menu „🎁 Poukaz“ za Kontaktem na všech stránkách, v patičce pod „Doporuč nás“, v sitemap), `poukaz-stav.html?t=…` (stav, QR platba, stažení PDF a potvrzení o platbě),
-  `poukaz/poukaz.js` (grafika a PDF poukazu + potvrzení, jsPDF), `poukaz/poukaz-web.js`, pruh na úvodu `poukaz/poukaz-banner.js` (ZAPNUTO=true od 30. 10. 2026, vložen před sekci PREMIUM 60; vypnout = ZAPNUTO=false).
+  `poukaz/poukaz.js` (grafika a PDF poukazu + potvrzení, jsPDF), `poukaz/poukaz-web.js`, pruh na úvodu `poukaz/poukaz-banner.js` je **od 26. 12. 2026 vypnutý celý** (Zdeněk: na úvodní straně ho nechce); zapnout = ZAPNUTO=true a vrátit `<script src="poukaz/poukaz-banner.js?v=…" defer>` do `index.html`.
 - Písma Playfair Display a Caveat (OFL, z npm @fontsource, sloučeno latin + latin-ext) v `poukaz/`.
 - `VZOR_CENA` v `poukaz/poukaz.js` = akční cena PREMIUM 60 (38 890 Kč) pro ukazatel „kolik dveří je zaplaceno“ – při změně ceny upravit.
 - NAS: `poukaz-api.php` (veřejné), `poukazy.php` (kartotéka), `lib/poukazy.php`, párování plateb v `platby.php` (VS 9RRNNNNN).
