@@ -3,6 +3,7 @@
    ?motivy=1 zobrazí přepínač. Vypnout celé: MOTIVY_ZAPNUTO = false. */
 (function () {
   var MOTIVY_ZAPNUTO = true;  /* false = pro návštěvníky vypnuto, zkoušet jde přes ?motivy=1 nebo ?motiv=zima-noc; true = zapnout automatiku pro všechny */
+  var SNEZENI_ZAPNUTO = false;           /* sněhové vločky (denní zima) na úvodu: od 26. 12. 2026 vypnuté (Zdeněk); true = zase sněží. Zkoušení: ?motiv=zima-den */
   var NOC_ZAPNUTA = false;               /* false = automatika vždy denní motiv; noc jde zkoušet jen ručně (?motiv=zima-noc) */
   var NOC_OD = 19, NOC_DO = 6;           /* hodiny: noc je od 19:00 do 6:00 */
   var KEY = 'bd-motiv';
@@ -31,6 +32,7 @@
     else if (s === 'jaro') { n = 16; glyph = ['🌸', '🌼', '🍃']; }
     else if (s === 'leto') { box.className += ' slunce'; n = 0; }
     else if (s === 'podzim') { n = 16; glyph = ['🍂', '🍁', '🍂']; size = [16, 26]; }
+    else if (!SNEZENI_ZAPNUTO && !test) { return; }
     else { n = 34; glyph = ['❄', '❅', '❆']; size = [10, 20]; }
     if (noc && s === 'zima') { box.className += ' hvezdy'; }
     for (var i = 0; i < n; i++) {

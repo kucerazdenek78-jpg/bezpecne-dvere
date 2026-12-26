@@ -137,6 +137,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 
 ## Motivy webu podle ročního období (`motivy.js`, `motivy.css`)
 - Sezóna se přepíná sama podle data: jaro od 20. 3., léto od 21. 6., podzim od 23. 9., **zima už od 22. 11.** (Zdeněk 22. 11. 2026, dřív od 21. 12.). Zkoušení: `?motiv=zima-den`, `?motiv=auto`.
+- **Sněžení je od 26. 12. 2026 vypnuté** (Zdeněk, přes otázku na vločky: „Asi jo“): `SNEZENI_ZAPNUTO = false` v `motivy.js`; samo se nezapne ani příští zimu. Zimní barvy webu zůstaly, efekty jara, léta a podzimu taky.
 - Denní vločky jsou světlé se stínem (pravidlo `html[data-sezona="zima"][data-doba="den"] .mt-fx i`), aby byly vidět na tmavém i světlém pozadí. Po změně zvýšit `motivy.js?v=` / `motivy.css?v=` ve všech HTML.
 
 ## Kartotéka: zvýraznění nezaplacené zálohy v seznamu objednávek (od 24. 11. 2026)
