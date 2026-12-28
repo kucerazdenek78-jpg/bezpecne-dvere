@@ -1,4 +1,4 @@
-/* Kolo slev (akce 16. 1. – 28. 2. 2027) – stránka kolo-slev.html. 15. 12. 2026.
+/* Kolo slev (akce 5. 1. – 28. 2. 2027) – stránka kolo-slev.html. 15. 12. 2026.
  * Losuje NAS (formulare.dvere.app/kolo-api.php, lib/kolo.php); kolo se tu jen dotočí na vylosované pole.
  * kolo-slev.html?t=…           → poukaz (kód až po potvrzení e-mailu), ?potvrzeno=1 po kliknutí v e-mailu
  * kolo-slev.html?klic=…        → testovací zatočení mimo dobu akce (uloží se jako TEST). */
