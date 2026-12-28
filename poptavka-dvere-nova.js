@@ -49,7 +49,7 @@
   var MODELS = {
     premium60: {
       name: 'PREMIUM 60', spec: 'RC3 · EI 60 · 42 dB', tag: 'TOP',
-      img: 'poptavka-imgs/premium60.jpg', price: 38890, regular: 42500,
+      img: 'poptavka-imgs/premium60.jpg', price: 42500, regular: 0,
       baseWarranty: '2 roky + až 12 měsíců bonus (registrace a recenze v aplikaci Moje dveře, při pravidelné údržbě)',
       shades: [
         ['Černá perleť', C + 'premium60/ctverce/premium-60-cerna-perlet.png', 1],
@@ -74,7 +74,7 @@
     },
     extreme54: {
       name: 'EXTREME 54', spec: 'RC3 · EI 30 · 40 dB', tag: 'Výhodná cena',
-      img: 'poptavka-imgs/extreme54.jpg', price: 31890, regular: 32890,
+      img: 'poptavka-imgs/extreme54.jpg', price: 32890, regular: 0,
       baseWarranty: '2 roky + až 12 měsíců bonus (registrace a recenze v aplikaci Moje dveře, při pravidelné údržbě)',
       shades: [
         ['Ořech natura', C + 'extreme50/extreme-rc3-orech-naturalny.png.tn.jpg', 1],
@@ -147,7 +147,7 @@
     },
     securido65: {
       name: 'SECURIDO 65', spec: 'RC3 · EI 30 · 39 dB',
-      img: 'poptavka-imgs/securido65.jpg', price: 35890, regular: 37890,
+      img: 'poptavka-imgs/securido65.jpg', price: 37890, regular: 0,
       baseWarranty: '2 roky + až 12 měsíců bonus (registrace a recenze v aplikaci Moje dveře, při pravidelné údržbě)',
       shades: [
         ['Kombi (bílá, černá zárubeň a kování)', C + 'securido/kombi.jpg', 0, 2000],

@@ -10,10 +10,10 @@ $AKCE_FILE = $DATA_DIR . '/akce.json';
 // modely na webu (dvere-do-bytu.html) a jejich výchozí ceny [název, akční, běžná]; běžná 0 = bez přeškrtnutí
 function akce_modely(): array {
   return [
-    'premium60'  => ['PREMIUM 60', 38890, 42500],
-    'extreme54'  => ['EXTREME 54', 31890, 32890],
+    'premium60'  => ['PREMIUM 60', 42500, 0],
+    'extreme54'  => ['EXTREME 54', 32890, 0],   // od 1. 1. 2027 bez akce (dražší doprava od dodavatele)
     'magnum56'   => ['MAGNUM 56', 36990, 0],
-    'securido65' => ['SECURIDO 65', 35890, 37890],
+    'securido65' => ['SECURIDO 65', 37890, 0],
   ];
 }
 function akce_nacti(string $f): array {

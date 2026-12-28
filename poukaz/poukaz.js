@@ -16,7 +16,7 @@
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, '') : 'poukaz/'; })();
   var PDFDIR = new URL('../poptavka-pdf/', BASE).href;
   var W = 210, H = 297;                       // A4 na výšku v mm
-  var VZOR_CENA = 38890;                      // PREMIUM 60 (dvere-do-bytu.html, 10/2026) – jen pro ilustraci „kolik dveří je zaplaceno“
+  var VZOR_CENA = 42500;                      // PREMIUM 60 (dvere-do-bytu.html, 1/2027) – jen pro ilustraci „kolik dveří je zaplaceno“
 
   var MOTIVY = {
     vanoce: {
