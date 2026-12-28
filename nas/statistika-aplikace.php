@@ -58,10 +58,12 @@ th{font-size:.78rem;color:var(--muted);font-weight:600;background:#f8faf9} tr:la
 .note{font-size:.82rem;color:var(--muted);margin-top:1.4rem}
 </style></head><body><?php require_once __DIR__ . '/lib/menu.php'; bd_bar('statistika'); ?><main>
 <h1>Návštěvnost webu a využití aplikace</h1>
-<p class="sub">Odkud lidé přicházejí na bezpecne-dvere.cz a jak používají aplikaci Moje dveře.</p>
+<p class="sub">Přejít na: <a href="#web">bezpecne-dvere.cz</a> · <a href="#premium60">premium60.cz</a> · <a href="#aplikace">aplikace Moje dveře</a></p>
 <?php // 26. 12. 2026: oddíl „Odkud lidé přicházejí na web“ (lib/web-zdroje.php)
 if (is_file(__DIR__ . '/lib/web-zdroje.php')) { try { require_once __DIR__ . '/lib/web-zdroje.php'; wz_oddil($pdo, uziv_admin(), uziv_jmeno()); } catch (Throwable $e) { error_log('web-zdroje: ' . $e->getMessage()); echo '<p>Přehled návštěvnosti se nepodařilo načíst.</p>'; } } ?>
-<h2>📱 Využití aplikace Moje dveře</h2>
+<?php // 28. 12. 2026: návštěvnost premium60.cz (lib/web-premium60.php)
+if (is_file(__DIR__ . '/lib/web-premium60.php')) { try { require_once __DIR__ . '/lib/web-premium60.php'; p60_oddil($pdo); } catch (Throwable $e) { error_log('web-premium60: ' . $e->getMessage()); echo '<p>Přehled návštěvnosti premium60.cz se nepodařilo načíst.</p>'; } } ?>
+<h2 id="aplikace" style="margin-top:2.6rem">📱 Využití aplikace Moje dveře</h2>
 <p class="sub"><?= $prodejce ? 'Předvádění prodejcem (režim prodejce)' : 'Zákazníci (bez předvádění prodejcem)' ?> · <a href="?<?= $prodejce ? '' : 'prodejce' ?>"><?= $prodejce ? 'zobrazit zákazníky' : 'zobrazit předvádění prodejcem' ?></a><?= $prvni ? ' · měří se od ' . $h(date('j. n. Y', strtotime($prvni))) : '' ?></p>
 <?php if (!$ma): ?><p>Zatím nejsou žádná data – tabulka vznikne s první událostí z aplikace.</p><?php else: ?>
 <div class="cards">

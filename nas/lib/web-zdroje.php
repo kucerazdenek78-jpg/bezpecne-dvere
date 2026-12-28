@@ -34,6 +34,11 @@ function wz_tabulky(PDO $pdo): void {
   $pdo->exec('CREATE TABLE IF NOT EXISTS web_limit (k TEXT PRIMARY KEY, n INTEGER NOT NULL)');
   $pdo->exec("CREATE TABLE IF NOT EXISTS web_poptavky (zadost_id INTEGER PRIMARY KEY, den TEXT NOT NULL, zdroj TEXT NOT NULL, kampan TEXT NOT NULL DEFAULT '', druh TEXT NOT NULL)");
   $pdo->exec("CREATE TABLE IF NOT EXISTS web_naklady (id INTEGER PRIMARY KEY AUTOINCREMENT, kanal TEXT NOT NULL, od TEXT NOT NULL, do TEXT NOT NULL, castka REAL NOT NULL, kdo TEXT NOT NULL DEFAULT '')");
+  // premium60.cz (lib/web-premium60.php): vlastní tabulky, aby se čísla webů nemíchala
+  $pdo->exec("CREATE TABLE IF NOT EXISTS p60_navstevy (id INTEGER PRIMARY KEY AUTOINCREMENT, den TEXT NOT NULL, otisk TEXT NOT NULL, zdroj TEXT NOT NULL, kampan TEXT NOT NULL DEFAULT '',
+    vstup TEXT NOT NULL DEFAULT '', stran INTEGER NOT NULL DEFAULT 1, zajem INTEGER NOT NULL DEFAULT 0, interni INTEGER NOT NULL DEFAULT 0, posledni INTEGER NOT NULL DEFAULT 0)");
+  $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS p60_navstevy_kdo ON p60_navstevy(den, otisk, zdroj)');
+  $pdo->exec('CREATE TABLE IF NOT EXISTS p60_akce (navsteva_id INTEGER NOT NULL, druh TEXT NOT NULL, co TEXT NOT NULL, PRIMARY KEY (navsteva_id, druh, co))');
 }
 
 function wz_text($s, int $max): string { return is_string($s) ? trim(mb_substr(preg_replace('/[\x00-\x1F<>]+/u', '', mb_scrub($s)), 0, $max)) : ''; }
@@ -46,6 +51,11 @@ function wz_otisk(PDO $pdo): string {
     $pdo->prepare('INSERT OR IGNORE INTO web_sul (den, sul) VALUES (?, ?)')->execute([$den, bin2hex(random_bytes(16))]);
     $st->execute([$den]); $sul = $st->fetchColumn();
     $pdo->prepare('DELETE FROM web_sul WHERE den < ?')->execute([$den]);
+    // premium60.cz: naše zařízení označit dřív, než se otisky přepíšou
+    $pdo->prepare("UPDATE p60_navstevy SET interni = 1 WHERE den < ? AND otisk NOT LIKE 'x%' AND (den, otisk) IN (SELECT den, otisk FROM web_navstevy WHERE zdroj = 'interni')")->execute([$den]);
+    $pdo->prepare("UPDATE p60_navstevy SET otisk = 'x' || id WHERE den < ? AND otisk NOT LIKE 'x%'")->execute([$den]);
+    $pdo->prepare('DELETE FROM p60_akce WHERE navsteva_id IN (SELECT id FROM p60_navstevy WHERE den < ?)')->execute([date('Y-m-d', strtotime('-25 months'))]);
+    $pdo->prepare('DELETE FROM p60_navstevy WHERE den < ?')->execute([date('Y-m-d', strtotime('-25 months'))]);
     // naše zařízení: ostatní návštěvy se stejným otiskem označit jako interní, dokud jde otisk porovnat (jinak by se po půlnoci začaly počítat)
     $pdo->prepare("UPDATE web_navstevy SET zdroj = 'interni', otisk = 'x' || id WHERE den < ? AND zdroj <> 'interni' AND otisk NOT LIKE 'x%' AND (den, otisk) IN (SELECT den, otisk FROM web_navstevy WHERE zdroj = 'interni')")->execute([$den]);
     $pdo->prepare("UPDATE web_navstevy SET otisk = 'x' || id WHERE den < ? AND otisk NOT LIKE 'x%'")->execute([$den]);
@@ -96,18 +106,23 @@ function wz_zdroj(array $v, string $ua = ''): array {
 
 function wz_robot(string $ua): bool { return $ua === '' || (bool)preg_match('~(?<!cu)bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit|facebookcatalog|preview|monitor|curl|wget|python~i', $ua); }
 
+/** Ochrana proti zahlcení: 300 zpráv za hodinu z jednoho prohlížeče, 20 000 za den celkem (oba weby dohromady). */
+function wz_limit(PDO $pdo, string $o): bool {
+  foreach ([[date('YmdH') . $o, 300], [date('Ymd') . 'celkem', 20000]] as [$kl, $max]) {
+    $pdo->prepare('INSERT INTO web_limit (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1')->execute([$kl]);
+    $st = $pdo->prepare('SELECT n FROM web_limit WHERE k = ?'); $st->execute([$kl]); if ((int)$st->fetchColumn() > $max) return false;
+  }
+  if (random_int(1, 200) === 1) $pdo->prepare('DELETE FROM web_limit WHERE k < ?')->execute([date('Ymd')]);
+  return true;
+}
+
 /** Zpracuje zprávu z webu (navsteva.php). Vrací krátký výsledek (jen pro kontrolu). */
 function wz_prijmi(PDO $pdo, array $v): string {
   $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? ''); if (wz_robot($ua)) return 'robot';
   wz_tabulky($pdo);
   $a = wz_text($v['a'] ?? '', 10); if (!in_array($a, ['navsteva', 'zajem', 'volani'], true)) return 'akce';
   $den = date('Y-m-d'); $o = wz_otisk($pdo);
-  $lk = date('YmdH') . $o;   // ochrana proti zahlcení: 300 zpráv za hodinu z jednoho prohlížeče, 20 000 za den celkem
-  foreach ([[$lk, 300], [date('Ymd') . 'celkem', 20000]] as [$kl, $max]) {
-    $pdo->prepare('INSERT INTO web_limit (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1')->execute([$kl]);
-    $st = $pdo->prepare('SELECT n FROM web_limit WHERE k = ?'); $st->execute([$kl]); if ((int)$st->fetchColumn() > $max) return 'limit';
-  }
-  if (random_int(1, 200) === 1) $pdo->prepare('DELETE FROM web_limit WHERE k < ?')->execute([date('Ymd')]);
+  if (!wz_limit($pdo, $o)) return 'limit';
   $st = $pdo->prepare('SELECT id FROM web_navstevy WHERE den = ? AND otisk = ? ORDER BY posledni DESC, id DESC LIMIT 1'); $st->execute([$den, $o]);
   $posl = (int)$st->fetchColumn();
   if ($a !== 'navsteva') {
@@ -245,7 +260,7 @@ function wz_oddil(PDO $pdo, bool $admin, string $kdo): void {
 .wz-pozor{background:#fff7e6;border:1px solid #f3d08a;border-radius:10px;padding:.7rem .9rem;margin:.8rem 0;font-size:.92rem}.wz-pozor code{overflow-wrap:anywhere;user-select:all}
 .wz-f{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;background:#fff;border:1px solid #dfe6e1;border-radius:12px;padding:.8rem .9rem;margin-bottom:.6rem}.wz-f label{font-size:.82rem;color:#5b6b62}.wz-f input,.wz-f select{display:block;font:inherit;padding:.45rem .5rem;border:1px solid #c5cfdd;border-radius:8px;margin-top:.2rem;max-width:100%}.wz-f button{font:600 .95rem system-ui,sans-serif;background:#16a34a;color:#fff;border:0;border-radius:8px;padding:.6rem 1rem;cursor:pointer}
 .wz-t th,.wz-t td{white-space:normal;padding-left:.45rem;padding-right:.45rem}.wz-t td:first-child{min-width:11rem}.wz-t a{color:#c2410c}.wz-t tr.rek td:first-child{font-weight:600}.wz-x{background:none;border:0;color:#9b1c1c;text-decoration:underline;cursor:pointer;font:inherit;padding:0}</style>
-<h2 id="web">🧭 Odkud lidé přicházejí na web</h2>
+<h2 id="web">🧭 Odkud lidé přicházejí na bezpecne-dvere.cz</h2>
 <p class="sub"><?= $p['od'] ? 'Měří se od ' . $h($dm($p['od'])) . '.' : 'Zatím nepřišla žádná měřená návštěva.' ?> Jedna návštěva = jeden člověk za den z jednoho zdroje. Naše vlastní zařízení se nepočítají, když na nich otevřete tuto stránku; natrvalo je vyřadí <a href="https://bezpecne-dvere.cz/?nemerit=1" target="_blank" rel="noopener">tento odkaz</a> (otevřít jednou na každém našem telefonu a počítači).</p>
 <div class="wz-ob"><?php foreach ($OBD as $k => $t): ?><a class="<?= (string)$k === $obd ? 'on' : '' ?>" href="?obdobi=<?= $k . $qs ?>#web"><?= $h($t) ?></a><?php endforeach; ?></div>
 <?php if ($chyba !== ''): ?><p class="wz-pozor"><?= $h($chyba) ?></p><?php endif; ?>
