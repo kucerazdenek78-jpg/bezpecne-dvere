@@ -239,3 +239,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - **Placený Facebook jde od neplaceného odlišit jen označením odkazu v reklamě** (Správce reklam → reklama → Sledování → Parametry URL): `utm_source=facebook&utm_medium=placena&utm_campaign={{campaign.name}}`. Dávat ke každé nové reklamě na Metě. Google Ads a Sklik se poznají samy podle kódu v adrese; tištěné QR kódy označit `utm_source=letak` apod.
 - Kopie souborů NAS: `nas/lib/web-zdroje.php`, `nas/navsteva.php`, `nas/statistika-aplikace.php`. Záloha: NAS `/docker/formulare/zaloha-20261226-web-zdroje/`.
 - Nasazení na NAS bajt po bajtu: soubory pushnout do `nas/`, dočasné PHP v `app/` je stáhne z raw.githubusercontent.com (pevný commit, kontrola sha256) do `/data/…`, pak `copy_file` do `app/` a pomocníka smazat.
+
+## Video z montáže EXTREME 54 (od 28. 12. 2026)
+- Schválil Zdeněk 28. 12. 2026. Je v `dvere-do-bytu.html` (oddíl `#extreme54`, pod tlačítky) a nahoře na `montaz-extreme-54.html`; soubory `userFiles/reklama/11/` (`extreme54-montaz-web.mp4` 720×1280, `extreme54-montaz-nahled.webp`). Plná verze je v kartotéce v Reklamních materiálech, složka `11-extreme54-montaz`.
+- Obraz je jen ze skutečných fotek `userFiles/montaz-extreme54/` (bez AI). Ve videu jsou RC3, EI 30, 40 dB, 54 mm, prodejna a telefon: při změně těchto údajů video přegenerovat.
