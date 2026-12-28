@@ -10,7 +10,7 @@
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* kolo: 8 polí (pořadí jako na reklamních obrázcích); velikost polí šance nevyjadřuje (šance jsou v pravidlech) */
-  var SEG = [['1 %', '#15803d', '#fff', 1], ['5 %', '#fff', '#15803d', 5], ['2 %', '#f06e1e', '#fff', 2], ['10 %', '#e8b028', '#111', 10], ['3 %', '#fff', '#15803d', 3], ['7 %', '#15803d', '#fff', 7], ['2 %', '#fff', '#f06e1e', 2], ['3 %', '#f06e1e', '#fff', 3]];
+  var SEG = [['3 %', '#fff', '#15803d', 3], ['7 %', '#15803d', '#fff', 7], ['5 %', '#f06e1e', '#fff', 5], ['10 %', '#e8b028', '#111', 10], ['3 %', '#fff', '#15803d', 3], ['7 %', '#15803d', '#fff', 7], ['5 %', '#f06e1e', '#fff', 5], ['10 %', '#e8b028', '#111', 10]];
   var n = SEG.length, st = 360 / n, R = 230;
   function pt(a, r) { var t = (a - 90) * Math.PI / 180; return [250 + r * Math.cos(t), 270 + r * Math.sin(t)]; }
   var s = '<circle cx="250" cy="270" r="240" fill="#111"/><g id="rot" style="transform-origin:250px 270px">';
