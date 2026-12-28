@@ -46,6 +46,8 @@ function wz_otisk(PDO $pdo): string {
     $pdo->prepare('INSERT OR IGNORE INTO web_sul (den, sul) VALUES (?, ?)')->execute([$den, bin2hex(random_bytes(16))]);
     $st->execute([$den]); $sul = $st->fetchColumn();
     $pdo->prepare('DELETE FROM web_sul WHERE den < ?')->execute([$den]);
+    // naše zařízení: ostatní návštěvy se stejným otiskem označit jako interní, dokud jde otisk porovnat (jinak by se po půlnoci začaly počítat)
+    $pdo->prepare("UPDATE web_navstevy SET zdroj = 'interni', otisk = 'x' || id WHERE den < ? AND zdroj <> 'interni' AND otisk NOT LIKE 'x%' AND (den, otisk) IN (SELECT den, otisk FROM web_navstevy WHERE zdroj = 'interni')")->execute([$den]);
     $pdo->prepare("UPDATE web_navstevy SET otisk = 'x' || id WHERE den < ? AND otisk NOT LIKE 'x%'")->execute([$den]);
     $pdo->prepare('DELETE FROM web_navstevy WHERE den < ?')->execute([date('Y-m-d', strtotime('-25 months'))]);
     $pdo->prepare('DELETE FROM web_poptavky WHERE den < ?')->execute([date('Y-m-d', strtotime('-25 months'))]);
