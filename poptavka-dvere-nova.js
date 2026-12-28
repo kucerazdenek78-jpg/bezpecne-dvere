@@ -529,6 +529,9 @@
     return z;
   };
 
+  /* Blokace ceny (28. 12. 2026): základní cena zvoleného modelu → poukaz/kupon-objednavka.js z ní spočítá rozdíl do blokované ceny. */
+  window.BDModelCena = function () { var m = MODELS[state.model]; return m ? { model: state.model, cena: m.price } : null; };
+
   function dphRezim() {
     if (!OBJ || val('fakturace') !== BILLING[2] || !$('#pqDph')) return '12';
     var v = val('dph_rezim'); return v === '21' || v === 'pdp' ? v : '12';

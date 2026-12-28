@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zablokuj si cenu dveří před zdražením | Bezpečné dveře</title>
+<meta name="description" content="Přihlas se do 31. prosince 2026 a dnešní cena dveří PREMIUM 60 nebo EXTREME 54 ti platí do 31. ledna 2027. K tomu kupon na 500 Kč.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bezpecne-dvere.cz/zablokuj-cenu.html">
+<meta property="og:title" content="Zablokuj si cenu dveří před zdražením">
+<meta property="og:description" content="Dnešní cena PREMIUM 60 a EXTREME 54 na celý leden a kupon na 500 Kč. Zdarma a nezávazně, přihlášení do 31. prosince.">
+<meta property="og:image" content="https://bezpecne-dvere.cz/blokace/nahled.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="icon" href="favicon.ico">
+<!-- Blokace ceny (přihlášení do 31. 12. 2026, platí do 31. 1. 2027). Data a e-maily: NAS formulare.dvere.app/blokace-api.php, lib/blokace.php; zájemci v kartotéce → Požadavky → Blokace ceny.
+     Ceny a podmínky musí sedět s BLOK_MODELY v lib/blokace.php. Mimo dobu přihlášení jde vyzkoušet s ?klic=… (klíč v /data/blokace-nastaveni.json). -->
+<style>
+:root{color-scheme:light;--g:#123d27;--gs:#15803d;--o:#c2410c;--ink:#10231a;--mut:#4d6156;--line:#cbd8d0;--soft:#eef4f0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--gs)}:focus-visible{outline:3px solid #f06e1e;outline-offset:2px}
+.test{background:#7c3aed;color:#fff;font-size:14px;padding:7px 16px;text-align:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;max-width:1120px;margin:auto}header img{height:48px;width:auto;display:block}
+.two{max-width:1120px;margin:auto;padding:16px 20px 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:44px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr);gap:20px}}
+h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05;font-weight:850;margin:0 0 14px;text-wrap:balance}h2{font-size:22px;margin:0 0 10px}p{margin:0 0 12px;max-width:62ch}
+.lead{font-size:19px}.sub{color:var(--mut);font-size:14px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.w{grid-column:1/-1}
+label{font-size:14px;font-weight:600;display:grid;gap:5px;align-content:start}label small{font-weight:400;font-size:13px;color:var(--mut)}
+input:not([type=checkbox]):not([type=radio]),select{font:16px system-ui,sans-serif;min-height:48px;width:100%;padding:0 12px;border:1.5px solid #8ba195;border-radius:8px;background:#fff;color:var(--ink)}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}legend{font-size:14px;font-weight:600;padding:0 0 6px}
+.m{border:2px solid var(--line);border-radius:12px;padding:14px 8px;text-align:center;justify-items:center;cursor:pointer}.m:has(:checked){border-color:var(--gs);background:var(--soft)}
+.m img{height:190px;width:auto;max-width:100%;object-fit:contain}.m b{font-size:clamp(18px,3vw,24px);white-space:nowrap}.m input{width:20px;height:20px;accent-color:var(--gs)}
+.ck{display:flex;gap:10px;font-weight:400}.ck input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--gs)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#er{color:#b91c1c;font-weight:600;font-size:15px}#er:empty{display:none}
+.b{font:700 18px system-ui,sans-serif;background:var(--o);color:#fff;border:0;border-radius:9px;min-height:54px;padding:12px 22px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}.b:disabled{background:#6b7280;cursor:default}
+.hot{border:2px solid var(--gs);background:var(--soft);border-radius:14px;padding:22px 24px}.hot p:last-child{margin:0}
+.kup{border:2px dashed var(--g);border-radius:12px;padding:16px 18px;margin:16px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;background:#f3f7f4}.kup b{display:block;font-size:24px;line-height:1.25}
+.pod{background:var(--soft)}.pod>div{max-width:820px;margin:auto;padding:36px 20px}.pod li{margin:0 0 8px}
+footer{font-size:13px;color:var(--mut);text-align:center;padding:22px 20px 30px}
+</style>
+</head>
+<body>
+<div class="test" id="testPruh" hidden>Testovací režim. Přihlášení se uloží jako TEST a kupon nejde uplatnit.</div>
+<header><a href="index.html"><img src="logo.jpg" alt="Bezpečné dveře"></a><a href="dvere-do-bytu.html">Dveře do bytu</a></header>
+
+<main>
+<section class="two" id="formular">
+ <div>
+  <h1>Zablokuj si cenu před zdražením</h1>
+  <p class="lead">Přihlas se do 31. prosince 2026 a dnešní cena ti platí do 31. ledna 2027. Přidáme kupon na 500 Kč.</p>
+  <p>Je to zdarma a k ničemu tě to nezavazuje. Když si to rozmyslíš, nic neděláš.</p>
+  <p>Do konce ledna stačí potvrdit objednávku. Montáž může být i později.</p>
+  <p class="sub">Ceny jsou za základní provedení včetně 12 % DPH, montáže a odvozu starých dveří. Jsou to zároveň nejnižší ceny za posledních 30 dní. <a href="#podminky">Podmínky</a></p>
+ </div>
+ <div>
+ <form id="f" novalidate>
+  <fieldset class="w"><legend>Které dveře chceš?</legend>
+   <label class="m"><img src="blokace/premium60.jpg" alt=""><span>PREMIUM 60</span><b>38 890 Kč</b><input type="radio" name="model" value="premium60" checked></label>
+   <label class="m"><img src="blokace/extreme54.webp" alt=""><span>EXTREME 54</span><b>31 890 Kč</b><input type="radio" name="model" value="extreme54"></label></fieldset>
+  <label>Jméno<input type="text" name="jmeno" autocomplete="given-name" maxlength="60"></label>
+  <label>Příjmení<input type="text" name="prijmeni" autocomplete="family-name" maxlength="60"></label>
+  <label class="w">E-mail<input type="email" name="email" autocomplete="email" maxlength="120"></label>
+  <label>Město<input type="text" name="mesto" autocomplete="address-level2" maxlength="80"></label>
+  <label>Telefon<input type="tel" name="telefon" autocomplete="tel" maxlength="30"><small>Nepovinný. Vyplň ho, když chceš, abychom ti zavolali.</small></label>
+  <label class="w">Kdy dveře plánuješ?<select name="kdy"><option value="">Vyber</option><option value="leden">V lednu</option><option value="jaro">Během jara</option><option value="rozhlizim">Zatím se rozhlížím</option></select></label>
+  <label class="hp" aria-hidden="true">Nevyplňuj<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label>
+  <label class="w ck"><input type="checkbox" name="souhlas" value="1"><span id="txSouhlas">Souhlasím s <a href="#podminky">podmínkami blokace</a> a beru na vědomí <a href="zasady-osobnich-udaju.html" target="_blank" rel="noopener">zpracování osobních údajů</a>.</span></label>
+  <label class="w ck"><input type="checkbox" name="novinky" value="1"><span id="txNovinky">Chci od Bezpečných dveří dostávat e-mailem novinky a akce. Nepovinné, na cenu ani kupon to nemá vliv. Souhlas můžu kdykoli odvolat.</span></label>
+  <div class="w" id="er" role="alert"></div>
+  <button class="b w" id="go" type="submit">Zablokovat cenu a poslat kupon</button>
+ </form>
+ <div class="hot" id="hotovo" tabindex="-1" hidden></div>
+ </div>
+</section>
+
+<section class="two" id="blokace" style="grid-template-columns:minmax(0,760px);justify-content:center" hidden><div id="blokText" aria-live="polite"></div></section>
+
+<section class="pod" id="podminky"><div>
+ <h2>Podmínky</h2>
+ <ol>
+  <li>Přihlásit se dá do 31. 12. 2026 včetně. Jedna blokace na osobu. Blokace platí, jakmile potvrdíš svůj e-mail.</li>
+  <li>Blokovaná cena vybraných dveří (PREMIUM 60 za 38 890 Kč, EXTREME 54 za 31 890 Kč) platí pro objednávky potvrzené do 31. 1. 2027. Montáž může být i později.</li>
+  <li>Cena platí pro základní provedení včetně 12 % DPH, montáže a odvozu starých dveří. Příplatky a doprava nad 40 km se počítají podle ceníku.</li>
+  <li>Kupon 500 Kč je na jméno, platí na jedny dveře do bytu do 31. 1. 2027 a nejde vyměnit za peníze.</li>
+  <li>Blokace ani kupon se nesčítají s jinou slevou ani kuponem. Platí to, co je pro tebe výhodnější. Dárkový poukaz použít jde.</li>
+  <li>Když budou dveře v lednu levnější, platí nižší cena.</li>
+  <li>Blokace je zdarma a nezávazná.</li>
+  <li>Souhlas s novinkami je zvlášť a nepovinný. Bez něj pošleme jen potvrzení, kupon a jedno připomenutí. Když necháš telefon, můžeme ti zavolat.</li>
+ </ol>
+ <p class="sub">Pořadatel a správce údajů: Zdeněk Kučera, IČO 64682676, Zd. Štěpánka 2764/1, 434 01 Most. Údaje použijeme k blokaci ceny, kuponu a domluvě objednávky. Pokud si dveře neobjednáš, smažeme je 6 měsíců po konci platnosti. Když si necháš posílat novinky, máme je do odvolání souhlasu. Více v <a href="zasady-osobnich-udaju.html">zásadách zpracování osobních údajů</a>. Akci nepořádá, nesponzoruje ani nespravuje společnost Meta.</p>
+</div></section>
+</main>
+<footer>Bezpečné dveře, KK SYSTEM, Obchodní 36, 434 01 Most · <a href="tel:+420725559235">+420 725 559 235</a> · <a href="mailto:chci@bezpecne-dvere.cz">chci@bezpecne-dvere.cz</a><br>Do 3. ledna 2027 máme zavřeno, od pondělí 4. ledna jsme zpátky.</footer>
+<script src="overeni.js?v=20261225a"></script>
+<script src="blokace/blokace.js?v=20261228a"></script>
+<script src="/email-preklep.js?v=20261216a" defer></script>
+</body>
+</html>

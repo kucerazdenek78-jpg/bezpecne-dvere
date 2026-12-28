@@ -244,3 +244,9 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 ## Video z montáže EXTREME 54 (od 28. 12. 2026)
 - Schválil Zdeněk 28. 12. 2026. Je v `dvere-do-bytu.html` (oddíl `#extreme54`, pod tlačítky) a nahoře na `montaz-extreme-54.html`; soubory `userFiles/reklama/11/` (`extreme54-montaz-web.mp4` 720×1280, `extreme54-montaz-nahled.webp`). Plná verze je v kartotéce v Reklamních materiálech, složka `11-extreme54-montaz`.
 - Obraz je jen ze skutečných fotek `userFiles/montaz-extreme54/` (bez AI). Ve videu jsou RC3, EI 30, 40 dB, 54 mm, prodejna a telefon: při změně těchto údajů video přegenerovat.
+
+## Blokace ceny před zdražením (od 28. 12. 2026)
+- `zablokuj-cenu.html` + `blokace/blokace.js` → NAS `blokace-api.php` + `lib/blokace.php` (tabulka `blokace_ceny`, čísla „BC N/RRRR“). Přihlášení do 31. 12. 2026, cena (PREMIUM 60 38 890, EXTREME 54 31 890 Kč) a kupon 500 Kč platí pro objednávky do 31. 1. 2027. Blokace platí až po potvrzení e-mailu.
+- Přehled zájemců: kartotéka → Požadavky → Blokace ceny (`blokace.php`). Termíny a testovací klíč jsou jen v `/data/blokace-nastaveni.json`, ne v repu.
+- V objednávce (`poukaz/kupon-objednavka.js`, `poukaz-objednavka.php`) se sleva dopočítá sama: aktuální cena modelu (`BDModelCena()` z `poptavka-dvere-nova.js`) − blokovaná cena + 500 Kč. Na jiný model jen 500 Kč. Nesčítá se s jinou slevou.
+- Připomenutí jednou od 24. 1. (`blok_pripomen` v `terminy-pripominky.php`). Údaje se mažou 6 měsíců po konci platnosti.
