@@ -48,7 +48,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:22px 20px 30px}
 
 <main>
 <section class="two" id="formular">
- <div>
+ <div id="uvod">
   <h1>Zablokuj si cenu před zdražením</h1>
   <p class="lead">Přihlas se do 31. prosince 2026 a dnešní cena ti platí do 31. ledna 2027. Přidáme kupon na 500 Kč.</p>
   <p>Je to zdarma a k ničemu tě to nezavazuje. Když si to rozmyslíš, nic neděláš.</p>
@@ -93,9 +93,10 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:22px 20px 30px}
  <p class="sub">Pořadatel a správce údajů: Zdeněk Kučera, IČO 64682676, Zd. Štěpánka 2764/1, 434 01 Most. Údaje použijeme k blokaci ceny, kuponu a domluvě objednávky. Pokud si dveře neobjednáš, smažeme je 6 měsíců po konci platnosti. Když si necháš posílat novinky, máme je do odvolání souhlasu. Více v <a href="zasady-osobnich-udaju.html">zásadách zpracování osobních údajů</a>. Akci nepořádá, nesponzoruje ani nespravuje společnost Meta.</p>
 </div></section>
 </main>
-<footer>Bezpečné dveře, KK SYSTEM, Obchodní 36, 434 01 Most · <a href="tel:+420725559235">+420 725 559 235</a> · <a href="mailto:chci@bezpecne-dvere.cz">chci@bezpecne-dvere.cz</a><br>Do 3. ledna 2027 máme zavřeno, od pondělí 4. ledna jsme zpátky.</footer>
+<footer>Bezpečné dveře, KK SYSTEM, Obchodní 36, 434 01 Most · <a href="tel:+420725559235">+420 725 559 235</a> · <a href="mailto:chci@bezpecne-dvere.cz">chci@bezpecne-dvere.cz</a><span id="svatky"><br>Do 3. ledna 2027 máme zavřeno, od pondělí 4. ledna jsme zpátky.</span></footer>
+<script>if (new Date() >= new Date(2027, 0, 4)) document.getElementById('svatky').remove();   /* od 4. 1. 2027 samo zmizí */</script>
 <script src="overeni.js?v=20261225a"></script>
-<script src="blokace/blokace.js?v=20261228a"></script>
+<script src="blokace/blokace.js?v=20261231a"></script>
 <script src="/email-preklep.js?v=20261216a" defer></script>
 </body>
 </html>

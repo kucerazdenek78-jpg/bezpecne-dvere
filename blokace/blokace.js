@@ -27,6 +27,8 @@
   var f = $('f'), go = $('go'), er = $('er'), napis = go.textContent;
   fetch(API + '?akce=info' + (klic ? '&klic=' + encodeURIComponent(klic) : '')).then(function (r) { return r.json(); }).then(function (j) {
     if (!j.ok || j.bezi || j.test) return;
+    /* po konci přihlášek (řídí server) i úvod vlevo, ať nevyzývá k přihlášení */
+    $('uvod').innerHTML = '<h1>Blokace ceny už skončila</h1><p class="lead">Zablokovaná cena platí těm, kdo se přihlásili do 31. prosince 2026.</p><p>Máš blokaci? Do 31. ledna 2027 nám stačí potvrdit objednávku. Montáž může být i později. Kód kuponu najdeš v e-mailu od nás.</p><p class="sub"><a href="#podminky">Podmínky</a></p>';
     f.hidden = true; $('hotovo').hidden = false;
     $('hotovo').innerHTML = '<h2>Přihlášení skončilo 31. prosince 2026</h2><p>Kdo se přihlásil, má cenu i kupon do 31. ledna 2027. Aktuální nabídku najdeš na stránce <a href="dvere-do-bytu.html">Dveře do bytu</a>.</p>';
   }).catch(function () {});
