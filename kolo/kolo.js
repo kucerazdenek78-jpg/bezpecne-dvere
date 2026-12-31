@@ -1,4 +1,4 @@
-/* Kolo slev (akce 16. 1. – 28. 2. 2027) – stránka kolo-slev.html. 15. 12. 2026.
+/* Kolo slev (akce 1. 1. – 28. 2. 2027) – stránka kolo-slev.html. 15. 12. 2026.
  * Losuje NAS (formulare.dvere.app/kolo-api.php, lib/kolo.php); kolo se tu jen dotočí na vylosované pole.
  * kolo-slev.html?t=…           → poukaz (kód až po potvrzení e-mailu), ?potvrzeno=1 po kliknutí v e-mailu
  * kolo-slev.html?klic=…        → testovací zatočení mimo dobu akce (uloží se jako TEST). */
@@ -10,7 +10,7 @@
   var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* kolo: 8 polí (pořadí jako na reklamních obrázcích); velikost polí šance nevyjadřuje (šance jsou v pravidlech) */
-  var SEG = [['1 %', '#15803d', '#fff', 1], ['5 %', '#fff', '#15803d', 5], ['2 %', '#f06e1e', '#fff', 2], ['10 %', '#e8b028', '#111', 10], ['3 %', '#fff', '#15803d', 3], ['7 %', '#15803d', '#fff', 7], ['2 %', '#fff', '#f06e1e', 2], ['3 %', '#f06e1e', '#fff', 3]];
+  var SEG = [['3 %', '#fff', '#15803d', 3], ['7 %', '#15803d', '#fff', 7], ['5 %', '#f06e1e', '#fff', 5], ['10 %', '#e8b028', '#111', 10], ['3 %', '#fff', '#15803d', 3], ['7 %', '#15803d', '#fff', 7], ['5 %', '#f06e1e', '#fff', 5], ['10 %', '#e8b028', '#111', 10]];
   var n = SEG.length, st = 360 / n, R = 230;
   function pt(a, r) { var t = (a - 90) * Math.PI / 180; return [250 + r * Math.cos(t), 270 + r * Math.sin(t)]; }
   var s = '<circle cx="250" cy="270" r="240" fill="#111"/><g id="rot" style="transform-origin:250px 270px">';

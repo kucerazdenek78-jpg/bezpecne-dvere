@@ -352,7 +352,7 @@
   }
 
   /* ── voucher Doporuč a získej: jméno zákazníka do „Doporučuje“ na všech 3 voucherech (prodejce/voucher-doporuc-a-ziskej.pdf) ── */
-  var VOUCHER_PLATI_DO = '2026-12-31';   // akce platí do 31. 12. 2026 nebo do odvolání – po tomto dni se voucher nepřikládá
+  var VOUCHER_PLATI_DO = '2027-03-31';   // akce platí do 31. 3. 2027 nebo do odvolání – po tomto dni se voucher nepřikládá
   var VOUCHER_RADKY = [79.8, 360.3, 641.5];   // yMin popisku „Doporučuje“ na 1.–3. voucheru (pt od horního okraje)
   function voucherActive() { return new Date().toISOString().slice(0, 10) <= VOUCHER_PLATI_DO; }
   /* Zákazník už čerpal slevový kupon (pobídka) → 3. voucher přeškrtnutý, platí jen 2 (Zdeněk 15. 12. 2026). */
@@ -375,7 +375,7 @@
   function buildVoucher(d) {
     if (!voucherActive()) return Promise.resolve(null);
     return preparePL().then(function (b) {
-      return fetch(new URL('../prodejce/voucher-doporuc-a-ziskej.pdf', BASE).href + '?v=20261025').then(function (r) { if (!r.ok) throw new Error('voucher'); return r.arrayBuffer(); })
+      return fetch(new URL('../prodejce/voucher-doporuc-a-ziskej.pdf', BASE).href + '?v=20261231').then(function (r) { if (!r.ok) throw new Error('voucher'); return r.arrayBuffer(); })
         .then(function (vb) {
           var L = window.PDFLib;
           return L.PDFDocument.load(vb).then(function (pdf) {
