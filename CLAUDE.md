@@ -69,7 +69,8 @@ ať je všechno aktuální** (pravidlo od Zdenka 11. 10. 2026):
   (vypíše souřadnice), přenést je do objektu `PL` v `poptavka-pdf-nova.js` **i** `poptavka-pdf.js` (stejný kód) a do `PL_POLICKA`, zvýšit `?v=` u šablony v `preparePL` a u JS v HTML,
   pak `python3 tools/aktualizace_predloh.py --check`. Texty o bonusu/prodloužení musí sedět s `podminky-prodlouzeni-zaruky.html`.
 - **Voucher Doporuč a získej** `prodejce/voucher-doporuc-a-ziskej.pdf`: objednávka do něj dopíše jméno zákazníka („Doporučuje“)
-  a přiloží ho jen zákazníkovi (e-mail s objednávkou), do `VOUCHER_PLATI_DO` (2026-12-31) v `poptavka-pdf.js`. Při změně akce/voucheru upravit
+  a přiloží ho jen zákazníkovi (e-mail s objednávkou), do `VOUCHER_PLATI_DO` (2027-03-31, akce prodloužena 31. 12. 2026) v `poptavka-pdf.js` **i** `poptavka-pdf-nova.js`.
+  Datum akce je dál na: `index.html`, `dvere-do-bytu.html`, `doporuc-nas.html` (štítek, Trvání, Změny), ve voucheru PDF (3×), na NAS `cenik.php`, `nastroje.php` a v PDF ceníku. Při změně akce/voucheru upravit
   datum a spustit `--check` (hlídá polohu políček).
 - **Ceny a provedení na webu** (`dvere-do-bytu.html`) → stejné změny do `MODELS` v `poptavka-dvere.js` (ceny, odstíny, příplatky).
 - Opačně: změna textů/cen ve formuláři → upravit i papírové předlohy v `prodejce/` (nebo na rozdíl upozornit Zdenka).
