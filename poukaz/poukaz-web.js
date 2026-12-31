@@ -30,8 +30,8 @@
     $('#pvVenN').textContent = form.venovani.value.length;
     var h = d.hodnota, f = h / Poukaz.VZOR_CENA;
     $('#pvMeterFill').style.width = Math.min(100, Math.max(h ? 3 : 0, f * 100)) + '%';
-    $('#pvMeterText').innerHTML = h >= 500 ? (f >= 1 ? 'S touto částkou jsou dveře <b>PREMIUM 60</b> (akční cena ' + Poukaz.kc(Poukaz.VZOR_CENA) + ' s montáží) <b>zaplacené celé</b>.'
-      : 'Na dveře <b>PREMIUM 60</b> (akční cena ' + Poukaz.kc(Poukaz.VZOR_CENA) + ' s montáží) je to <b>' + Math.round(f * 100) + ' %</b> – zbytek obdarovaný doplatí.') : 'Zadejte částku od 500 Kč.';
+    $('#pvMeterText').innerHTML = h >= 500 ? (f >= 1 ? 'S touto částkou jsou dveře <b>PREMIUM 60</b> (cena ' + Poukaz.kc(Poukaz.VZOR_CENA) + ' s montáží) <b>zaplacené celé</b>.'
+      : 'Na dveře <b>PREMIUM 60</b> (cena ' + Poukaz.kc(Poukaz.VZOR_CENA) + ' s montáží) je to <b>' + Math.round(f * 100) + ' %</b> – zbytek obdarovaný doplatí.') : 'Zadejte částku od 500 Kč.';
     $('#pvSubmitKc').textContent = h >= 500 ? Poukaz.kc(h) : '…';
     var lab = { vanoce: 'Vánoční dárkový poukaz', narozeniny: 'Dárkový poukaz k narozeninám', darkovy: 'Dárkový poukaz', vlastni: 'Dárkový poukaz s vlastní fotkou' }[d.motiv];
     $('#pv-label').textContent = lab;
