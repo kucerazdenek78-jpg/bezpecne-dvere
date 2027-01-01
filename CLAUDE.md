@@ -251,3 +251,8 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Přehled zájemců: kartotéka → Požadavky → Blokace ceny (`blokace.php`). Termíny a testovací klíč jsou jen v `/data/blokace-nastaveni.json`, ne v repu.
 - V objednávce (`poukaz/kupon-objednavka.js`, `poukaz-objednavka.php`) se sleva dopočítá sama: aktuální cena modelu (`BDModelCena()` z `poptavka-dvere-nova.js`) − blokovaná cena + 500 Kč. Na jiný model jen 500 Kč. Nesčítá se s jinou slevou.
 - Připomenutí jednou od 24. 1. (`blok_pripomen` v `terminy-pripominky.php`). Údaje se mažou 6 měsíců po konci platnosti.
+
+## Tři videa PREMIUM 60 na Dveřích do bytu (od 1. 1. 2027)
+- Pás `#premium60-videa` v `dvere-do-bytu.html` před komentářem `PREMIUM 60 DETAIL` (Zdeněk vybral jen tuto stránku, ne úvod). Videa a náhledy: `userFiles/reklama/10/premium60-{hluk,ohen,zlodej}-web.mp4` + `-nahled.webp`, 720×1280; video se stáhne až po kliknutí a hraje vždy jen jedno.
+- Pravidla pro další verze: zvenku koule, zevnitř klika; hluk jen šířený vzduchem (ne vrtačka); postavy ve správné velikosti proti dveřím; bez ceny. Po výměně souboru pod stejným názvem přidat k adrese `?v=`.
+- Verze bez loga Bezpečné dveře patří na premium60.cz a na jeho Facebook, sem jen verze s logem.

@@ -336,6 +336,64 @@
   </div>
 </div>
 
+<!-- PREMIUM 60 – tři krátká videa (hluk 42 dB, oheň EI 60, zloděj RC3); video se stáhne až po kliknutí -->
+<style>
+.p60v{padding:3rem 0;background:var(--bg,#f4f7f5)}
+.p60v-in{max-width:1152px;margin:0 auto;padding:0 1rem;box-sizing:border-box;display:grid;grid-template-columns:1fr 230px 230px 230px;gap:1.5rem;align-items:center}
+.p60v h2{color:var(--head);margin:0 0 .6rem;font-size:1.7rem}
+.p60v p{margin:0}
+.p60v figure{margin:0;min-width:0}
+.p60v-o{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.18);aspect-ratio:9/16;background:#111}
+.p60v-o img,.p60v-o video{width:100%;height:100%;object-fit:cover;display:block}
+.p60v-b{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
+.p60v-b:focus-visible{outline:4px solid #f59e0b;outline-offset:-4px}
+.p60v-b span{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:62px;height:62px;border-radius:50%;background:rgba(21,128,61,.94);display:flex;align-items:center;justify-content:center}
+.p60v-b:hover span{background:#166534}
+.p60v-b svg{width:26px;height:26px;margin-left:4px;fill:#fff}
+.p60v figcaption{text-align:center;font-size:.88rem;line-height:1.4;margin-top:.6rem}
+.p60v figcaption b{display:block;color:var(--head)}
+@media(max-width:1080px){.p60v-in{grid-template-columns:repeat(3,1fr);max-width:780px}.p60v-t{grid-column:1/-1}}
+@media(max-width:600px){.p60v{padding:2rem 0}.p60v-in{grid-template-columns:1fr 1fr;gap:.9rem}.p60v h2{font-size:1.35rem}.p60v figure:last-of-type{grid-column:1/-1;width:calc(50% - .45rem);margin:0 auto}}
+</style>
+<section class="p60v" id="premium60-videa">
+  <div class="p60v-in">
+    <div class="p60v-t">
+      <h2>PREMIUM 60 ve třech krátkých videích</h2>
+      <p>Co znamená odhlučnění 42 dB, požární odolnost EI 60 a bezpečnostní třída RC3 v běžném bytovém domě. Každé video má necelou půlminutu.</p>
+    </div>
+    <figure>
+      <div class="p60v-o"><button type="button" class="p60v-b" data-video="userFiles/reklama/10/premium60-hluk-web.mp4" aria-label="Přehrát video: Doma rachot, na chodbě klid"><img src="userFiles/reklama/10/premium60-hluk-nahled.webp" alt="" loading="lazy"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></span></button></div>
+      <figcaption><b>Doma rachot, na chodbě klid</b>Odhlučnění 42 dB</figcaption>
+    </figure>
+    <figure>
+      <div class="p60v-o"><button type="button" class="p60v-b" data-video="userFiles/reklama/10/premium60-ohen-web.mp4" aria-label="Přehrát video: Na chodbě hoří, doma klid"><img src="userFiles/reklama/10/premium60-ohen-nahled.webp" alt="" loading="lazy"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></span></button></div>
+      <figcaption><b>Na chodbě hoří, doma klid</b>Požární odolnost EI 60</figcaption>
+    </figure>
+    <figure>
+      <div class="p60v-o"><button type="button" class="p60v-b" data-video="userFiles/reklama/10/premium60-zlodej-web.mp4" aria-label="Přehrát video: Zloděj to zkouší, dveře drží"><img src="userFiles/reklama/10/premium60-zlodej-nahled.webp" alt="" loading="lazy"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"/></svg></span></button></div>
+      <figcaption><b>Zloděj to zkouší, dveře drží</b>Třída RC3 a čep i nahoře</figcaption>
+    </figure>
+  </div>
+  <script>
+  document.querySelectorAll('.p60v-b').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.p60v video').forEach(function (x) { x.pause(); });
+      var v = document.createElement('video');
+      v.controls = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      v.poster = b.querySelector('img').src;
+      v.setAttribute('aria-label', b.getAttribute('aria-label').replace('Přehrát video: ', 'Video: '));
+      v.addEventListener('play', function () {
+        document.querySelectorAll('.p60v video').forEach(function (x) { if (x !== v) x.pause(); });
+      });
+      v.src = b.dataset.video;
+      b.replaceWith(v);
+      v.focus();
+      var p = v.play(); if (p) p.catch(function () {});
+    });
+  });
+  </script>
+</section>
+
 <!-- PREMIUM 60 DETAIL -->
 <section class="prod-section">
   <div class="container">
