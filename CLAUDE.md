@@ -256,3 +256,7 @@ Při změně cen, příplatků nebo akcí upravit `cenik.php` na NAS a PDF cení
 - Pás `#premium60-videa` v `dvere-do-bytu.html` před komentářem `PREMIUM 60 DETAIL` (Zdeněk vybral jen tuto stránku, ne úvod). Videa a náhledy: `userFiles/reklama/10/premium60-{hluk,ohen,zlodej}-web.mp4` + `-nahled.webp`, 720×1280; video se stáhne až po kliknutí a hraje vždy jen jedno.
 - Pravidla pro další verze: zvenku koule, zevnitř klika; hluk jen šířený vzduchem (ne vrtačka); postavy ve správné velikosti proti dveřím; bez ceny. Po výměně souboru pod stejným názvem přidat k adrese `?v=`.
 - Verze bez loga Bezpečné dveře patří na premium60.cz a na jeho Facebook, sem jen verze s logem.
+
+## Kolo slev na webu (1. 1. – 28. 2. 2027)
+- Stránka `kolo-slev.html` (+ `kolo/kolo.js`, pravidla `kolo-slev-pravidla.html`, noindex, mimo menu), NAS `lib/kolo.php`, `kolo-api.php`. Sleva 3/5/7/10 % jen na PREMIUM 60, nesčítá se s blokací ceny.
+- Odkazy (Zdeněk 1. 1. 2027): `kolo/kolo-pruh.js` = oranžový pruh pod menu + karta v `<div data-kolo-slev>` u PREMIUM 60 (`index.html`, `dvere-do-bytu.html`). Sám zmizí po `KONEC` (28. 2. 2027 23:59); ukázka `?kolo=ukazka`. Při prodloužení akce změnit `KONEC` i v pravidlech a `lib/kolo.php`.
