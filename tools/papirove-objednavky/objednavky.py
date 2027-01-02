@@ -26,7 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 TU = Path(__file__).resolve().parent
-REVIZE = '12/2026'
+REVIZE = '1/2027'
 E = html.escape
 
 
@@ -47,9 +47,9 @@ def js_platba():
 def kontrola_cen():
     s = (ROOT / 'poptavka-dvere-nova.js').read_text(encoding='utf-8')
     chyby = []
-    for klic, cena, bezna in [('premium60', 38890, 42500), ('extreme54', 31890, 32890), ('magnum56', 36990, None), ('securido65', 35890, 37890)]:
+    for klic, cena, bezna in [('premium60', 42500, None), ('extreme54', 32890, None), ('magnum56', 36990, None), ('securido65', 37890, None)]:
         m = re.search(klic + r": \{.*?price: (\d+)(?:, regular: (\d+))?", s, re.S)
-        if not m or int(m.group(1)) != cena or (m.group(2) and int(m.group(2)) != bezna) or (not m.group(2) and bezna):
+        if not m or int(m.group(1)) != cena or (int(m.group(2) or 0) or None) != bezna:
             chyby.append(f'{klic}: v poptavka-dvere-nova.js je {m.group(1) if m else "?"} / {m.group(2) if m else "?"}, v předloze {cena} / {bezna}')
     if 'var DOPRAVA = [[40, 0], [80, 1200]]' not in s:
         chyby.append('DOPRAVA v poptavka-dvere-nova.js se změnila (předloha: do 40 km zdarma, 41–80 km 1 200 Kč)')
@@ -72,12 +72,12 @@ DOPRAVA = 'Doprava v ceně do 40 km / 41–80 km 1.200,-Kč / nad 80 km dle doho
 # řádky parametrů: (popisek, střed, vpravo); vpravo je u všech modelů stavební část
 MODELY = {
     'premium-60': {
-        'nazev': 'PREMIUM 60', 'cena': 42500, 'akce': 38890,
+        'nazev': 'PREMIUM 60', 'cena': 42500, 'akce': None,   # od 1. 1. 2027 bez slev (commit 00637e3)
         'barvy': ['<b>Barva dveří (skladem):</b> Černá perleť – Dub – Ořech – Světlé wenge – Bílá – Antracit',
                   '<b>Na objednávku:</b> Bílá wenge – Ocelově šedá (+4.000 Kč, 8–12 týdnů)',
                   '<b>Barva zárubně:</b> dle dekoru dveří'],
         'param': [('Otvírání:', 'dovnitř &nbsp;&nbsp;&nbsp; levé / pravé', 'VÝTAH / SCHODY +250 Kč/patro'),
-                  ('Kování + kukátko:', 'zaoblené INOX – hranaté INOX – zaoblené ČERNÉ (černé krytky a kukátko)', 'BETON / CIHLA tloušťka: _____ cm'),
+                  ('Kování + kukátko:', 'hranaté INOX – zaoblené ČERNÉ (černé krytky a kukátko)', 'BETON / CIHLA tloušťka: _____ cm'),
                   ('Kování:', 'klika/koule &nbsp;&nbsp; s překrytím', '<i>Práh nerez s těsněním v dekoru dveří</i>'),
                   ('Rozměr:', '80 &nbsp;&nbsp;&nbsp; 90 (ověříme)', 'tloušťka zárubně &nbsp; 11,5 cm')],
         'vybava': ['Vložka s olivou 5+2 klíče, barva dle kování &nbsp;&nbsp;&nbsp; klíče navíc ……… ks á 400,-Kč',
@@ -85,7 +85,7 @@ MODELY = {
         'zaloha': 'Rezervace: 10.000,-Kč',
     },
     'extreme-54': {
-        'nazev': 'EXTREME 54', 'cena': 32890, 'akce': 31890,
+        'nazev': 'EXTREME 54', 'cena': 32890, 'akce': None,
         'barvy': ['<b>Barva dveří:</b> Ořech natura (sklad) – Dub natura (sklad) – Ořech bělený – Bílá – Antracit <span class="m">/dekory CPL/</span>',
                   '<b>Příplatkové barvy:</b> Beton tmavý – Dub Milano 4 (+5.000 Kč)',
                   '<b>Barva zárubně:</b> Hnědá matná (sklad) – Béžová matná – Bílá matná – Šedá – Antracit – Černá'],
@@ -111,7 +111,7 @@ MODELY = {
         'zaloha': 'Záloha: ___________',
     },
     'securido-65': {
-        'nazev': 'SECURIDO 65', 'cena': 37890, 'akce': 35890,
+        'nazev': 'SECURIDO 65', 'cena': 37890, 'akce': None,
         'barvy': ['<b>Barva dveří + zárubeň:</b> Bílá – Šedá – Mocca – Antracit – Kombi: bílá, černá zárubeň a kování (+2.000 Kč)',
                   '<b>Dekor HLADKÉ / ELEGANT:</b> Dub Artisan – Ořech – Mahagon &nbsp;<span class="m">(všechny odstíny na objednávku)</span>'],
         'param': [('Otvírání:', 'dovnitř &nbsp;&nbsp;&nbsp; levé / pravé', 'VÝTAH / SCHODY +250 Kč/patro'),
@@ -158,7 +158,7 @@ def stranka(slug, m, legal, ico):
     leg = ''.join(f'<p>{E(p)}</p>' if not p.startswith('Výslovná žádost') else f'<p><b>{E(p)}</b></p>' for p in legal)
     return f'''<section class="str">
 <div class="hl"><img src="{logo}" alt=""><div class="z">Zhotovitel: Zdeněk Kučera, Zd. Štěpánka 2764/1, Most. IČO: 64682676, DIČ: CZ7801242768,<br>bankovní spojení: RB Teplice, číslo účtu: 1821576001/5500<br>Vzorkovna: KK SYSTEM, Obchodní 36, Most, <a>www.kksystem.cz</a></div></div>
-<h1>Objednávka <b>protipožárních</b> bezpečnostních dveří <b>{m["nazev"]}</b> č. &nbsp;&nbsp;&nbsp; ……./2026</h1>
+<h1>Objednávka <b>protipožárních</b> bezpečnostních dveří <b>{m["nazev"]}</b> č. &nbsp;&nbsp;&nbsp; ……./{date.today().year}</h1>
 <div class="norma">Dveře splňují normu požárního uzávěru dle § 6 a 7 vyhl. MV č. 246/2001 Sb., o požární prevenci</div>
 <div class="r">Objednatel: &nbsp;Jméno a příjmení: ………………………………………………. Číslo OP…………………pro likvidaci odpadu</div>
 <div class="r">Adresa: ……………………………………………………………………….………………</div>
